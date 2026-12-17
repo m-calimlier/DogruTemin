@@ -18,6 +18,7 @@
     <Resource Include="Assets\SplashReference.png" />
     <Resource Include="Assets\Logo.png" />
     <Resource Include="Assets\AppIcon.ico" />
+    <Resource Include="Assets\AppIcon.Header.png" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="PDFsharp-WPF" Version="6.2.4" />

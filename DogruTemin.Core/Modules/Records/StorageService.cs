@@ -1,3 +1,4 @@
+using DogruTemin.Core.Modules.Records;
 using System.Text.Json;
 using System.Globalization;
 using System.Text.Json.Serialization;
@@ -124,6 +125,20 @@ public class StorageService : DogruTemin.Core.Modules.Records.IProcurementRecord
         {
             var data = Deserialize(File.ReadAllText(ActiveFile));
             Normalize(data);
+            var archived = LoadRecord(data.RecordId, out _);
+            if (archived is not null && archived.RecordId == data.RecordId)
+            {
+                if (archived.Revision > data.Revision)
+                {
+                    warning = "Aktif çalışma kopyası eskiydi. Arşivdeki daha yeni sürüm açıldı.";
+                    return archived;
+                }
+
+                if (archived.Revision == data.Revision &&
+                    RecordIntegrity.ContentHash(archived) == RecordIntegrity.ContentHash(data))
+                    data.LastOutput = archived.LastOutput;
+            }
+
             return data;
         }
         catch (Exception ex)
@@ -160,6 +175,51 @@ public class StorageService : DogruTemin.Core.Modules.Records.IProcurementRecord
             return null;
         }
     }
+
+    private readonly Dictionary<string, SummaryEntry> _summaryIndex = new(StringComparer.OrdinalIgnoreCase);
+
+    private sealed record SummaryEntry(long Length, DateTime WriteTime, DateTime CreationTime,
+        RecordSummary Summary);
+
+    public IReadOnlyList<RecordSummary> ListRecordSummaries()
+    {
+        LastArchiveWarnings.Clear();
+        Directory.CreateDirectory(RecordsFolder);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new List<RecordSummary>();
+        foreach (var file in new DirectoryInfo(RecordsFolder).EnumerateFiles("islem_*.json"))
+        {
+            seen.Add(file.FullName);
+            try
+            {
+                if (!_summaryIndex.TryGetValue(file.FullName, out var entry) ||
+                    entry.Length != file.Length || entry.WriteTime != file.LastWriteTimeUtc ||
+                    entry.CreationTime != file.CreationTimeUtc)
+                {
+                    var length = file.Length;
+                    var writeTime = file.LastWriteTimeUtc;
+                    var creationTime = file.CreationTimeUtc;
+                    var data = Deserialize(File.ReadAllText(file.FullName));
+                    Normalize(data);
+                    entry = new SummaryEntry(length, writeTime, creationTime, RecordSummary.From(data));
+                    _summaryIndex[file.FullName] = entry;
+                }
+
+                result.Add(entry.Summary);
+            }
+            catch (Exception ex)
+            {
+                _summaryIndex.Remove(file.FullName);
+                LastArchiveWarnings.Add(file.Name + ": " + ex.Message);
+            }
+        }
+
+        foreach (var stale in _summaryIndex.Keys.Where(path => !seen.Contains(path)).ToArray())
+            _summaryIndex.Remove(stale);
+        return result.OrderByDescending(record => record.LastSavedAt).ToArray();
+    }
+
+    public void InvalidateRecordSummaries() => _summaryIndex.Clear();
 
     public IReadOnlyList<ProcurementData> ListRecords()
     {
@@ -300,11 +360,7 @@ public class StorageService : DogruTemin.Core.Modules.Records.IProcurementRecord
 
     public void ClearActiveFile()
     {
-        try
-        {
-            if (File.Exists(ActiveFile)) File.Delete(ActiveFile);
-        }
-        catch { }
+        File.Delete(ActiveFile);
     }
 
     public bool DeleteRecord(string recordId)
@@ -553,8 +609,9 @@ public class StorageService : DogruTemin.Core.Modules.Records.IProcurementRecord
         return Path.Combine(RecordsFolder, $"islem_{recordId}.json");
     }
 
-    private static void AtomicWrite(string file, string content)
+    private void AtomicWrite(string file, string content)
     {
+        _summaryIndex.Remove(file);
         var temp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
@@ -573,7 +630,7 @@ public class StorageService : DogruTemin.Core.Modules.Records.IProcurementRecord
     private static void NormalizeSettings(ApplicationSettings settings)
     {
         if (settings.WindowSizePreference is not ("Auto" or "1280x720" or "1366x768" or "1920x1080" or "Maximized"))
-            settings.WindowSizePreference = "Auto";
+            settings.WindowSizePreference = "1920x1080";
         settings.SchemaVersion = Math.Max(settings.SchemaVersion, 1);
         settings.Institution ??= new InstitutionInfo();
         settings.DefaultInspectionCommission ??= new List<CommissionMember>();

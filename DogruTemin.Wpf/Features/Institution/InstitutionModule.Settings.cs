@@ -27,28 +27,59 @@ internal sealed partial class InstitutionModule
         AuthorizedDuty = View<System.Windows.Controls.TextBox>("AuthorizedDutyBox").Text.Trim(),
         AuthorizedTitle = View<System.Windows.Controls.TextBox>("AuthorizedTitleBox").Text.Trim()
     };
+    internal void CommissionGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
+    {
+        if (!Context.State.SuppressDirtyTracking)
+            Context.Workspace.MarkDirty();
+    }
+
+    internal void CommissionTitle_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!Context.State.SuppressDirtyTracking)
+            Context.Workspace.MarkDirty();
+    }
+
     internal void SaveApplicationSettings_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            Context.State.Settings = new AppSettings
+            foreach (var name in new[] { "InspectionCommissionGrid", "MarketCommissionGrid" })
+            {
+                var grid = View<System.Windows.Controls.DataGrid>(name);
+                if (!grid.CommitEdit(DataGridEditingUnit.Cell, true) || !grid.CommitEdit(DataGridEditingUnit.Row, true))
+                {
+                    MessageBox.Show(Context.Window, "Komisyon tablosundaki girişi kontrol edin.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+            }
+
+            var settings = new AppSettings
             {
                 WindowSizePreference = Context.State.Settings.WindowSizePreference,
                 Institution = BuildInstitutionFromUi(),
-                DefaultUnit = "Adet",
+                DefaultUnit = Context.State.Settings.DefaultUnit,
                 SubmittedByName = View<System.Windows.Controls.TextBox>("ApprovalSubmittedByNameBox").Text.Trim(),
                 SubmittedByTitle = View<System.Windows.Controls.TextBox>("ApprovalSubmittedByTitleBox").Text.Trim(),
-                DefaultInspectionCommission = new List<DogruTemin.Core.Models.CommissionMember>(),
-                DefaultMarketCommission = new List<DogruTemin.Core.Models.CommissionMember>()
+                DefaultInspectionCommission = SnapshotCommission(Context.State.InspectionCommission),
+                DefaultMarketCommission = SnapshotCommission(Context.State.MarketCommission)
             };
-            Context.Storage.SaveSettings(Context.State.Settings);
-            UiNotificationService.Show(Context.Window, "Kurum bilgileri kaydedildi. Yeni işlemlerde otomatik kullanılacak.", TimeSpan.FromSeconds(4));
+            Context.Storage.SaveSettings(settings);
+            Context.State.Settings = settings;
+            UiNotificationService.Show(Context.Window, "Kurum ve komisyon bilgileri kaydedildi. Yeni işlemlerde otomatik kullanılacak.", TimeSpan.FromSeconds(4));
         }
         catch (Exception ex)
         {
             MessageBox.Show("Kurum bilgileri kaydedilemedi: " + ex.Message, "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
+
+    private static List<DogruTemin.Core.Models.CommissionMember> SnapshotCommission(IEnumerable<CommissionMember> members) =>
+        members.Select(member => new DogruTemin.Core.Models.CommissionMember
+        {
+            No = member.No,
+            Name = member.Name.Trim(),
+            Title = member.Title.Trim()
+        }).ToList();
 
     internal void ApplyWindowSettings_Click(object sender, RoutedEventArgs e)
     {

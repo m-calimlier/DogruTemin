@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -30,6 +31,10 @@ internal sealed partial class DocumentsModule
 
     private DispatcherTimer? _previewTimer;
     private bool _previewsDirty = true;
+    private bool _previewRendering;
+    private bool _previewClosed;
+    private long _previewGeneration;
+    private readonly Dictionary<OutputDocumentType, string> _renderedInputs = new();
     private readonly Dictionary<OutputDocumentType, DocumentPreviewWindow> _previewWindows = new();
     internal void InitializeDocumentPreviews()
     {
@@ -37,36 +42,44 @@ internal sealed partial class DocumentsModule
         {
             Interval = TimeSpan.FromMilliseconds(450)
         };
-        _previewTimer.Tick += (_, _) =>
+        _previewTimer.Tick += async (_, _) =>
         {
             _previewTimer.Stop();
-            RefreshDocumentPreviews();
+            await RefreshPreviewBatchAsync();
         };
-        foreach (var collection in new INotifyCollectionChanged[]
-        {
-            Context.State.Products,
-            Context.State.Firms,
-            Context.State.InspectionCommission,
-            Context.State.MarketCommission,
-            Context.State.OfferRows
-        }
-
-        )
-            collection.CollectionChanged += (_, args) =>
-            {
-                if (args.OldItems is not null)
-                    foreach (var item in args.OldItems.OfType<INotifyPropertyChanged>())
-                        item.PropertyChanged -= PreviewSourceChanged;
-                if (args.NewItems is not null)
-                    foreach (var item in args.NewItems.OfType<INotifyPropertyChanged>())
-                        item.PropertyChanged += PreviewSourceChanged;
-                InvalidateDocumentPreviews();
-            };
+        ObservePreviewItems(Context.State.Products);
+        ObservePreviewItems(Context.State.Firms);
+        ObservePreviewItems(Context.State.InspectionCommission);
+        ObservePreviewItems(Context.State.MarketCommission);
+        ObservePreviewItems(Context.State.OfferRows);
         Context.Window.Closed += (_, _) =>
         {
+            _previewClosed = true;
             _previewTimer.Stop();
             foreach (var popup in _previewWindows.Values.ToArray())
                 popup.Close();
+        };
+    }
+
+    private void ObservePreviewItems<T>(ObservableCollection<T> collection)
+    {
+        var observed = new HashSet<INotifyPropertyChanged>(ReferenceEqualityComparer.Instance);
+        void UpdateSubscriptions()
+        {
+            var current = collection.OfType<INotifyPropertyChanged>()
+                .ToHashSet<INotifyPropertyChanged>(ReferenceEqualityComparer.Instance);
+            foreach (var item in observed.Except(current, ReferenceEqualityComparer.Instance).OfType<INotifyPropertyChanged>())
+                item.PropertyChanged -= PreviewSourceChanged;
+            foreach (var item in current.Except(observed, ReferenceEqualityComparer.Instance).OfType<INotifyPropertyChanged>())
+                item.PropertyChanged += PreviewSourceChanged;
+            observed = current;
+        }
+
+        UpdateSubscriptions();
+        collection.CollectionChanged += (_, _) =>
+        {
+            UpdateSubscriptions();
+            InvalidateDocumentPreviews();
         };
     }
 
@@ -74,6 +87,7 @@ internal sealed partial class DocumentsModule
     internal void InvalidateDocumentPreviews()
     {
         _previewsDirty = true;
+        _previewGeneration++;
         if (_previewTimer is null || Context.State.SuppressDirtyTracking || !Context.Window.IsLoaded)
             return;
         _previewTimer.Stop();
@@ -112,48 +126,125 @@ internal sealed partial class DocumentsModule
         return data;
     }
 
+    private static string PreviewInputs(ProcurementData data, OutputDocumentType type)
+    {
+        var dates = data.Dates;
+        object specific = type switch
+        {
+            OutputDocumentType.ApproximateRequest => new { dates.AssignmentDate, dates.AssignmentNo, data.MarketCommission },
+            OutputDocumentType.FirmOfferForm => new { dates.ApprovalDate, dates.ApprovalNo, data.MarketCommission },
+            OutputDocumentType.ApproximateCostSheet => new { dates.CostCalculationDate, data.Firms, data.MarketCommission },
+            OutputDocumentType.ApprovalDocument => new { dates.ApprovalDocumentDate, data.Firms, data.ApprovalDocument, data.MarketCommission, data.InspectionCommission },
+            OutputDocumentType.MarketResearchReport => new { dates.ApprovalDate, dates.ApprovalNo, dates.MarketReportDate, data.Firms, data.PreferredWinnerFirmId, data.MarketCommission },
+            OutputDocumentType.InspectionAcceptanceReport => new { dates.AssignmentDate, dates.AssignmentNo, dates.ApprovalDate, dates.ApprovalNo, dates.InspectionReportDate, dates.DeliveryDate, data.Firms, data.PreferredWinnerFirmId, data.InspectionCommission },
+            _ => throw new ArgumentOutOfRangeException(nameof(type))
+        };
+        return JsonSerializer.Serialize(new { data.JobTitle, data.Institution, data.Products, specific });
+    }
+
+    private IEnumerable<(DocumentPreviewItem Item, string Inputs)> ChangedPreviews(ProcurementData data)
+    {
+        foreach (var item in Context.State.PreparationPreviews.Concat(Context.State.FinalPreviews))
+        {
+            var inputs = PreviewInputs(data, item.Type);
+            if (!_renderedInputs.TryGetValue(item.Type, out var rendered) || rendered != inputs)
+                yield return (item, inputs);
+        }
+    }
+
+    private static (BitmapSource? Image, string Message) RenderPreview(ProcurementData data, OutputDocumentType type)
+    {
+        try
+        {
+            var document = OfficialDocumentService.BuildDocument(data, new[] { type });
+            var page = (FixedPage)document.Pages[0].Child;
+            const int width = 1100;
+            var height = (int)Math.Ceiling(width * page.Height / page.Width);
+            var visual = new DrawingVisual();
+            using (var context = visual.RenderOpen())
+            {
+                var bounds = new Rect(0, 0, width, height);
+                context.DrawRectangle(Brushes.White, null, bounds);
+                context.DrawRectangle(new VisualBrush(page) { Stretch = Stretch.Fill }, null, bounds);
+            }
+
+            var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(visual);
+            bitmap.Freeze();
+            return (bitmap, "Canlı önizleme • büyütmek için tıklayın");
+        }
+        catch (Exception error)
+        {
+            return (null, "Önizleme hazırlanamadı: " + error.Message);
+        }
+    }
+
+    private void ApplyPreview(DocumentPreviewItem item, string inputs, (BitmapSource? Image, string Message) result)
+    {
+        if (result.Image is not null)
+            _renderedInputs[item.Type] = inputs;
+        else
+            _renderedInputs.Remove(item.Type);
+        item.Update(result.Image, result.Message);
+    }
+
+    // Explicit refresh is also used by the review and test tools.
     internal void RefreshDocumentPreviews()
     {
         if (!_previewsDirty || Context.State.SuppressDirtyTracking)
             return;
         _previewTimer?.Stop();
+        _previewGeneration++;
         var data = BuildPreviewData();
-        foreach (var item in Context.State.PreparationPreviews.Concat(Context.State.FinalPreviews))
-        {
-            try
-            {
-                var document = OfficialDocumentService.BuildDocument(data, new[] { item.Type });
-                var page = (FixedPage)document.Pages[0].Child;
-                var width = 1100;
-                var height = (int)Math.Ceiling(width * page.Height / page.Width);
-                var visual = new DrawingVisual();
-                using (var context = visual.RenderOpen())
-                {
-                    context.DrawRectangle(Brushes.White, null, new Rect(0, 0, width, height));
-                    context.DrawRectangle(new VisualBrush(page) { Stretch = Stretch.Fill }, null, new Rect(0, 0, width, height));
-                }
-
-                var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-                bitmap.Render(visual);
-                bitmap.Freeze();
-                item.Update(bitmap, "Canlı önizleme • büyütmek için tıklayın");
-            }
-            catch (Exception error)
-            {
-                // Never retain an older image when the current draft cannot be rendered.
-                item.Update(null, "Önizleme hazırlanamadı: " + error.Message);
-            }
-        }
-
+        foreach (var (item, inputs) in ChangedPreviews(data))
+            ApplyPreview(item, inputs, RenderPreview(data, item.Type));
         _previewsDirty = false;
+    }
+
+    private async Task RefreshPreviewBatchAsync()
+    {
+        if (_previewRendering || _previewClosed || !_previewsDirty || Context.State.SuppressDirtyTracking)
+            return;
+        var data = BuildPreviewData();
+        var changes = ChangedPreviews(data).ToArray();
+        var generation = _previewGeneration;
+        _previewsDirty = false;
+        if (changes.Length == 0)
+            return;
+
+        _previewRendering = true;
+        try
+        {
+            var completion = new TaskCompletionSource<(BitmapSource? Image, string Message)[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var worker = new Thread(() =>
+            {
+                completion.SetResult(changes.Select(change => RenderPreview(data, change.Item.Type)).ToArray());
+            }) { IsBackground = true, Name = "DoğruTemin belge önizleme" };
+            worker.SetApartmentState(ApartmentState.STA);
+            worker.Start();
+            var results = await completion.Task;
+            if (_previewClosed || generation != _previewGeneration)
+                return;
+            for (var i = 0; i < changes.Length; i++)
+                ApplyPreview(changes[i].Item, changes[i].Inputs, results[i]);
+        }
+        finally
+        {
+            _previewRendering = false;
+            if (!_previewClosed && _previewsDirty &&
+                (Context.Shell._currentView == "Output" || _previewWindows.Count > 0))
+                _previewTimer?.Start();
+        }
     }
 
     internal void DocumentThumbnail_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: DocumentPreviewItem item })
             return;
-        _previewsDirty = true;
-        RefreshDocumentPreviews();
+        var data = BuildPreviewData();
+        var inputs = PreviewInputs(data, item.Type);
+        if (!_renderedInputs.TryGetValue(item.Type, out var current) || current != inputs)
+            ApplyPreview(item, inputs, RenderPreview(data, item.Type));
         if (_previewWindows.TryGetValue(item.Type, out var existing))
         {
             existing.Activate();

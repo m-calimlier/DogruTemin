@@ -156,19 +156,17 @@ public static class ResponsiveLayoutService
     {
         UpdateWorkspace(window);
         if (WorkspaceElements.Find(window, "InstitutionSignatureCard")is FrameworkElement signature)
-            signature.MaxHeight = window.ActualHeight < 800 ? 100 : double.PositiveInfinity;
-        var compact = window.ActualWidth < 1250;
-        if (WorkspaceElements.Find(window, "HeaderSaveStatus")is FrameworkElement status)
-            status.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-        if (WorkspaceElements.Find(window, "HeaderStatusColumn")is ColumnDefinition statusColumn)
-            statusColumn.Width = new GridLength(compact ? 0 : 220);
-        var narrow = window.ActualWidth < 1000;
-        if (WorkspaceElements.Find(window, "HeaderReadiness")is FrameworkElement readiness)
-            readiness.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
-        if (WorkspaceElements.Find(window, "HeaderReadinessColumn")is ColumnDefinition readinessColumn)
-            readinessColumn.Width = new GridLength(narrow ? 0 : 122);
-        if (WorkspaceElements.Find(window, "HeaderActiveOperation")is FrameworkElement operation)
-            operation.MinWidth = narrow ? 0 : 150;
+            signature.MaxHeight = window.ActualHeight < 800 ? 64 : double.PositiveInfinity;
+        var compact = window.ActualWidth < 1040;
+        if (WorkspaceElements.Find(window, "HeaderBrandColumn") is ColumnDefinition brandColumn)
+            brandColumn.Width = new GridLength(compact ? 200 : 278);
+        if (WorkspaceElements.Find(window, "HeaderStatusColumn") is ColumnDefinition statusColumn)
+            statusColumn.Width = new GridLength(compact ? 140 : 180);
+        var narrow = window.ActualWidth < 900;
+        if (WorkspaceElements.Find(window, "HeaderVersion") is FrameworkElement version)
+            version.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        if (WorkspaceElements.Find(window, "HeaderVersionColumn") is ColumnDefinition versionColumn)
+            versionColumn.Width = new GridLength(narrow ? 0 : 100);
     }
 
     private static Rect CurrentWorkArea(Window window)

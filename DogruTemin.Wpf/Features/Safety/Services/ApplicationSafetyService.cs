@@ -135,51 +135,40 @@ public sealed class ApplicationSafetyService
             return new RestoreResult(false, "Seçilen yedek dosyası bulunamadı.", null);
         var tempRoot = Path.Combine(_storage.RootFolder, "Calisma", "DogruTemin_Restore_" + Guid.NewGuid().ToString("N"));
         var extracted = Path.Combine(tempRoot, "Extracted");
-        Directory.CreateDirectory(extracted);
+        string? beforeRestore = null;
         try
         {
+            Directory.CreateDirectory(extracted);
             ValidateAndExtractBackup(zipPath, extracted);
             var sourceRoot = ResolveBackupDataRoot(extracted);
             ValidateExtractedData(sourceRoot);
             var beforeRestoreFolder = Path.Combine(_storage.BackupFolder, "Geri_Yukleme_Oncesi");
             Directory.CreateDirectory(beforeRestoreFolder);
-            var beforeRestore = Path.Combine(beforeRestoreFolder, $"DogruTemin_GeriYuklemeOncesi_{DateTime.Now:yyyyMMdd_HHmmss}.zip");
-            CreateDataBackup(beforeRestore);
+            var backupPath = Path.Combine(beforeRestoreFolder, $"DogruTemin_GeriYuklemeOncesi_{DateTime.Now:yyyyMMdd_HHmmss_fff}.zip");
+            CreateDataBackup(backupPath);
+            beforeRestore = backupPath;
             PruneZipBackups(beforeRestoreFolder, 20);
-            var stagingFolder = Path.Combine(_storage.RootFolder, "Veri_yeni_" + Guid.NewGuid().ToString("N"));
+
+            var stagingFolder = Path.Combine(tempRoot, "Staged");
             var oldFolder = Path.Combine(_storage.RootFolder, "Veri_onceki_" + Guid.NewGuid().ToString("N"));
             CopyDirectory(sourceRoot, stagingFolder);
+            ReplaceDataDirectory(_storage.DataFolder, stagingFolder, oldFolder);
+            _storage.InvalidateRecordSummaries();
             try
             {
-                if (Directory.Exists(_storage.DataFolder))
-                    Directory.Move(_storage.DataFolder, oldFolder);
-                Directory.Move(stagingFolder, _storage.DataFolder);
                 if (Directory.Exists(oldFolder))
                     Directory.Delete(oldFolder, true);
             }
-            catch
+            catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException)
             {
-                try
-                {
-                    if (Directory.Exists(_storage.DataFolder))
-                        Directory.Delete(_storage.DataFolder, true);
-                    if (Directory.Exists(oldFolder))
-                        Directory.Move(oldFolder, _storage.DataFolder);
-                    if (Directory.Exists(stagingFolder))
-                        Directory.Delete(stagingFolder, true);
-                }
-                catch
-                {
-                }
-
-                throw;
+                return new RestoreResult(true, $"Yedek geri yüklendi. Önceki veri klasörü korundu: {oldFolder}", beforeRestore);
             }
 
             return new RestoreResult(true, "Yedek başarıyla geri yüklendi.", beforeRestore);
         }
         catch (Exception ex)
         {
-            return new RestoreResult(false, "Yedek geri yüklenemedi: " + ex.Message, null);
+            return new RestoreResult(false, "Yedek geri yüklenemedi: " + ex.Message, beforeRestore);
         }
         finally
         {
@@ -191,6 +180,37 @@ public sealed class ApplicationSafetyService
             catch
             {
             }
+        }
+    }
+
+    internal static void ReplaceDataDirectory(string active, string staging, string previous)
+    {
+        var originalMoved = false;
+        try
+        {
+            if (Directory.Exists(active))
+            {
+                Directory.Move(active, previous);
+                originalMoved = true;
+            }
+
+            Directory.Move(staging, active);
+        }
+        catch
+        {
+            if (originalMoved)
+            {
+                try
+                {
+                    Directory.Move(previous, active);
+                }
+                catch (Exception rollbackError) when (rollbackError is IOException or UnauthorizedAccessException)
+                {
+                    throw new IOException($"Önceki veriler bu klasörde korundu: {previous}", rollbackError);
+                }
+            }
+
+            throw;
         }
     }
 

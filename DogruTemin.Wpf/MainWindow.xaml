@@ -12,58 +12,58 @@
           <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <!-- ÜST BAR -->
-        <Grid Grid.Row="0" Grid.ColumnSpan="2" Background="#0B162B" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+        <Grid Grid.ColumnSpan="2" Background="Transparent" Margin="16,0,12,0"
+              MouseLeftButtonDown="Header_MouseLeftButtonDown">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{StaticResource AtlasSidebarWidth}"/>
-            <ColumnDefinition x:Name="HeaderStatusColumn" Width="220"/>
+            <ColumnDefinition x:Name="HeaderBrandColumn" Width="278"/>
+            <ColumnDefinition x:Name="HeaderVersionColumn" Width="100"/>
             <ColumnDefinition Width="*"/>
+            <ColumnDefinition x:Name="HeaderStatusColumn" Width="180"/>
+            <ColumnDefinition Width="134"/>
+            <ColumnDefinition Width="144"/>
           </Grid.ColumnDefinitions>
-          <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-            <Image Source="Assets/Logo.png" Width="140" Height="52" Stretch="Uniform"/>
-          </StackPanel>
-          <StackPanel x:Name="HeaderSaveStatus" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="18,0,0,0">
-            <Border Background="#23374E" CornerRadius="9" BorderBrush="#384C64" BorderThickness="1" Padding="13,8" Margin="0" Width="188">
-              <StackPanel>
-                <TextBlock Text="KAYIT DURUMU" Foreground="#8FA8C0" FontSize="10" FontWeight="SemiBold"/>
-                <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                  <Ellipse x:Name="SaveStatusDot" Width="9" Height="9" Fill="#43C77A" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                  <TextBlock x:Name="SaveStatusText" Text="Kaydedildi" Foreground="#DDF6E7" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                </StackPanel>
-              </StackPanel>
-            </Border>
-          </StackPanel>
-          <Grid Grid.Column="2" VerticalAlignment="Center" Margin="8,0,14,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*"/>
-              <ColumnDefinition Width="12"/>
-              <ColumnDefinition Width="122" x:Name="HeaderReadinessColumn"/>
-              <ColumnDefinition Width="44"/>
-              <ColumnDefinition Width="44"/>
-              <ColumnDefinition Width="44"/>
-            </Grid.ColumnDefinitions>
-            <Border x:Name="HeaderActiveOperation" Grid.Column="0" Background="#23374E" BorderBrush="#384C64" BorderThickness="1" CornerRadius="9" Padding="12,7" MinWidth="150">
-              <StackPanel>
-                <TextBlock Text="AKTİF İŞLEM" Foreground="#8FA8C0" FontSize="10" FontWeight="SemiBold"/>
-                <TextBlock x:Name="ActiveOperationText" Text="Yeni İşlem" Foreground="White" FontSize="11" FontWeight="SemiBold" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-              </StackPanel>
-            </Border>
-            <StackPanel x:Name="HeaderReadiness" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <StackPanel VerticalAlignment="Center" Margin="0,0,7,0">
-                <TextBlock Text="HAZIRLIK" Foreground="#8FA8C0" FontSize="9.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
-                <TextBlock Text="DURUMU" Foreground="#C3CFDC" FontSize="10.5" HorizontalAlignment="Right"/>
-              </StackPanel>
-              <Grid Width="48" Height="48">
-                <Ellipse Stroke="#29445F" StrokeThickness="5"/>
-                <Path x:Name="HeaderReadinessArc" Stroke="#F4C45E" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M24,4 A20,20 0 1 1 4,24"/>
-                <TextBlock x:Name="HeaderReadinessText" Text="%0" Foreground="White" FontSize="11.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              </Grid>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Image Source="Assets/AppIcon.Header.png" Width="42" Height="42" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <StackPanel VerticalAlignment="Center" MaxWidth="215">
+              <TextBlock Text="DoğruTemin" Foreground="White" FontSize="18" FontWeight="Bold"/>
+              <TextBlock Text="Doğrudan temin süreçleri" Foreground="#B9CBDA" FontSize="10.5" TextWrapping="Wrap" Margin="0,2,10,0"/>
             </StackPanel>
-            <Button Grid.Column="3" Content="—" ToolTip="Küçült" FontSize="21" FontWeight="SemiBold" Foreground="White" Background="Transparent" BorderThickness="0" Width="44" Height="48" Cursor="Hand" Click="Minimize_Click"/>
-            <Button x:Name="MaximizeRestoreButton" Grid.Column="4" ToolTip="Tam ekran" Foreground="White" Background="Transparent" BorderThickness="0" Width="44" Height="48" Cursor="Hand" Click="MaximizeRestore_Click">
-              <TextBlock x:Name="MaximizeRestoreIcon" FontFamily="Segoe MDL2 Assets" Text="" FontSize="15" FontWeight="SemiBold"/>
+          </StackPanel>
+          <Border x:Name="HeaderVersion" Grid.Column="1" Style="{StaticResource HeaderInfoCard}" Padding="10,7" Margin="0,9,12,9">
+            <StackPanel>
+              <TextBlock Text="SÜRÜM" Foreground="#8FA8C0" FontSize="10"/>
+              <TextBlock Text="{x:Static local:AppVersionInfo.DisplayVersion}" Foreground="{StaticResource MetricGold}" FontSize="12" FontWeight="SemiBold" Margin="0,3,0,0"/>
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Style="{StaticResource HeaderInfoCard}" Padding="12,7" Margin="0,9,12,9">
+            <StackPanel>
+              <TextBlock Text="AKTİF KAYIT" Foreground="#8FA8C0" FontSize="10"/>
+              <TextBlock x:Name="ActiveOperationText" Text="Yeni kayıt" Foreground="White" FontSize="12"
+                         Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            </StackPanel>
+          </Border>
+          <Border x:Name="HeaderSaveStatus" Grid.Column="3" Style="{StaticResource HeaderInfoCard}" Padding="12,7" Margin="0,9,12,9">
+            <StackPanel>
+              <TextBlock Text="KAYIT DURUMU" Foreground="#8FA8C0" FontSize="10"/>
+              <TextBlock x:Name="SaveStatusText" Text="Kaydedildi" Foreground="#FFE2A1" FontSize="12"
+                         Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            </StackPanel>
+          </Border>
+          <Button x:Name="NewOperationButton" Grid.Column="4" Style="{StaticResource WorkspaceAction}" Margin="0,0,12,0"
+                  Content="+ Yeni Kayıt" AutomationProperties.Name="Yeni Kayıt" VerticalAlignment="Center"
+                  ToolTip="Yeni doğrudan temin kaydı aç (Ctrl+N)" Click="NewOperation_Click"/>
+          <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Style="{StaticResource HeaderWindowButton}" ToolTip="Küçült" AutomationProperties.Name="Küçült" Click="Minimize_Click">
+              <Path Style="{StaticResource HeaderCaptionGlyph}" Data="M1,6 H11"/>
             </Button>
-            <Button Grid.Column="5" Content="×" ToolTip="Kapat" FontSize="25" Foreground="White" Background="Transparent" BorderThickness="0" Width="44" Height="48" Cursor="Hand" Click="Close_Click"/>
-          </Grid>
+            <Button x:Name="MaximizeRestoreButton" Style="{StaticResource HeaderWindowButton}" ToolTip="Tam ekran"
+                    AutomationProperties.Name="Büyüt veya geri yükle" Click="MaximizeRestore_Click">
+              <Path x:Name="MaximizeRestoreIcon" Style="{StaticResource HeaderCaptionGlyph}" Data="M1,1 H11 V11 H1 Z"/>
+            </Button>
+            <Button Style="{StaticResource HeaderWindowButton}" ToolTip="Kapat" AutomationProperties.Name="Kapat" Click="Close_Click">
+              <Path Style="{StaticResource HeaderCaptionGlyph}" Data="M1,1 L11,11 M11,1 L1,11"/>
+            </Button>
+          </StackPanel>
         </Grid>
         <!-- SOL MENÜ -->
         <Grid Grid.Row="1" Grid.Column="0" Background="#0B162B">
@@ -78,8 +78,8 @@
                 <!-- 1. GRUP: ANA EKRAN -->
                 <Button x:Name="NavHome" Style="{StaticResource NavButton}" Tag="Active" Click="NavHome_Click">
                   <StackPanel Orientation="Horizontal">
-                    <local:NavigationIcon Kind="Home" Width="18" Height="18" Margin="0,0,10,0"/>
-                    <TextBlock Text="ANA EKRAN" VerticalAlignment="Center" FontSize="11"/>
+                    <local:NavigationIcon Kind="Home" Width="19" Height="19" Margin="0,0,15,0"/>
+                    <TextBlock Text="ANA EKRAN" VerticalAlignment="Center" FontSize="11.5"/>
                   </StackPanel>
                 </Button>
                 <Border Height="3" Background="#557A9D" Margin="16,6,16,6" CornerRadius="1.5"/>
@@ -87,44 +87,44 @@
                 <StackPanel x:Name="DataEntrySubmenu" Margin="0,1,0,4">
                   <Button x:Name="NavInstitution" Style="{StaticResource SubNavButton}" Click="NavInstitution_Click">
                     <StackPanel Orientation="Horizontal">
-                      <local:NavigationIcon Kind="Institution" Width="18" Height="18" Margin="0,0,10,0"/>
-                      <TextBlock Text="KURUM BİLGİSİ" VerticalAlignment="Center" FontSize="11"/>
+                      <local:NavigationIcon Kind="Institution" Width="19" Height="19" Margin="0,0,15,0"/>
+                      <TextBlock Text="KURUM BİLGİSİ" VerticalAlignment="Center" FontSize="11.5"/>
                     </StackPanel>
                   </Button>
                   <Button x:Name="NavGeneral" Style="{StaticResource SubNavButton}" Click="NavGeneral_Click">
                     <StackPanel Orientation="Horizontal">
-                      <local:NavigationIcon Kind="Products" Width="18" Height="18" Margin="0,0,10,0"/>
-                      <TextBlock Text="MAL/HİZMET BİLGİSİ" VerticalAlignment="Center" FontSize="11"/>
+                      <local:NavigationIcon Kind="Products" Width="19" Height="19" Margin="0,0,15,0"/>
+                      <TextBlock Text="MAL/HİZMET BİLGİSİ" VerticalAlignment="Center" FontSize="11.5"/>
                     </StackPanel>
                   </Button>
                   <Button x:Name="NavFirmsOffers" Style="{StaticResource SubNavButton}" Click="NavFirmsOffers_Click">
                     <StackPanel Orientation="Horizontal">
-                      <local:NavigationIcon Kind="Firms" Width="18" Height="18" Margin="0,0,10,0"/>
-                      <TextBlock Text="FİRMALAR/TEKLİFLER" VerticalAlignment="Center" FontSize="11"/>
+                      <local:NavigationIcon Kind="Firms" Width="19" Height="19" Margin="0,0,15,0"/>
+                      <TextBlock Text="FİRMALAR/TEKLİFLER" VerticalAlignment="Center" FontSize="11.5"/>
                     </StackPanel>
                   </Button>
                   <Button x:Name="NavApprovalDocument" Style="{StaticResource SubNavButton}" Click="NavApprovalDocument_Click">
                     <StackPanel Orientation="Horizontal">
-                      <local:NavigationIcon Kind="Approval" Width="18" Height="18" Margin="0,0,10,0"/>
-                      <TextBlock Text="ONAY BELGESİ" VerticalAlignment="Center" FontSize="11"/>
+                      <local:NavigationIcon Kind="Approval" Width="19" Height="19" Margin="0,0,15,0"/>
+                      <TextBlock Text="ONAY BELGESİ" VerticalAlignment="Center" FontSize="11.5"/>
                     </StackPanel>
                   </Button>
                   <Button x:Name="NavDocumentsDates" Style="{StaticResource SubNavButton}" Click="NavDocumentsDates_Click" ToolTip="Diğer işlem tarihleri ve Onay Belgesi tarih bilgisi">
                     <StackPanel Orientation="Horizontal">
-                      <local:NavigationIcon Kind="Calendar" Width="18" Height="18" Margin="0,0,10,0"/>
-                      <TextBlock Text="TARİHLER" VerticalAlignment="Center" FontSize="11"/>
+                      <local:NavigationIcon Kind="Calendar" Width="19" Height="19" Margin="0,0,15,0"/>
+                      <TextBlock Text="TARİHLER" VerticalAlignment="Center" FontSize="11.5"/>
                     </StackPanel>
                   </Button>
                   <Button x:Name="NavOutput" Style="{StaticResource SubNavButton}" Click="NavOutput_Click" ToolTip="Ön hazırlık ve nihai işlem PDF belgeleri">
                     <StackPanel Orientation="Horizontal">
-                      <local:NavigationIcon Kind="Output" Width="18" Height="18" Margin="0,0,10,0"/>
-                      <TextBlock Text="ÇIKTILAR" VerticalAlignment="Center" FontSize="11"/>
+                      <local:NavigationIcon Kind="Output" Width="19" Height="19" Margin="0,0,15,0"/>
+                      <TextBlock Text="ÇIKTILAR" VerticalAlignment="Center" FontSize="11.5"/>
                     </StackPanel>
                   </Button>
                   <Button x:Name="NavArchive" Style="{StaticResource NavButton}" Click="NavArchive_Click">
                     <StackPanel Orientation="Horizontal">
-                      <local:NavigationIcon Kind="Archive" Width="18" Height="18" Margin="0,0,10,0"/>
-                      <TextBlock Text="İŞLEM ARŞİVİ" VerticalAlignment="Center" FontSize="11"/>
+                      <local:NavigationIcon Kind="Archive" Width="19" Height="19" Margin="0,0,15,0"/>
+                      <TextBlock Text="İŞLEM ARŞİVİ" VerticalAlignment="Center" FontSize="11.5"/>
                     </StackPanel>
                   </Button>
                 </StackPanel>
@@ -134,20 +134,20 @@
                 <!-- İstatistik ve uygulama ayarları -->
                 <Button x:Name="NavStatistics" Style="{StaticResource NavButton}" Click="NavStatistics_Click">
                   <StackPanel Orientation="Horizontal">
-                    <local:NavigationIcon Kind="Chart" Width="18" Height="18" Margin="0,0,10,0"/>
-                    <TextBlock Text="İSTATİSTİKLER" VerticalAlignment="Center" FontSize="11"/>
+                    <local:NavigationIcon Kind="Chart" Width="19" Height="19" Margin="0,0,15,0"/>
+                    <TextBlock Text="İSTATİSTİKLER" VerticalAlignment="Center" FontSize="11.5"/>
                   </StackPanel>
                 </Button>
                 <Button x:Name="NavSettings" Style="{StaticResource NavButton}" Click="NavSettings_Click">
                   <StackPanel Orientation="Horizontal">
-                    <local:NavigationIcon Kind="Settings" Width="18" Height="18" Margin="0,0,10,0"/>
-                    <TextBlock Text="AYARLAR" VerticalAlignment="Center" FontSize="11"/>
+                    <local:NavigationIcon Kind="Settings" Width="19" Height="19" Margin="0,0,15,0"/>
+                    <TextBlock Text="AYARLAR" VerticalAlignment="Center" FontSize="11.5"/>
                   </StackPanel>
                 </Button>
                 <Button x:Name="NavAboutSafety" Style="{StaticResource NavButton}" Click="NavAboutSafety_Click">
                   <StackPanel Orientation="Horizontal">
-                    <local:NavigationIcon Kind="Shield" Width="18" Height="18" Margin="0,0,10,0"/>
-                    <TextBlock Text="HAKKINDA/GÜVENLİK" VerticalAlignment="Center" FontSize="11"/>
+                    <local:NavigationIcon Kind="Shield" Width="19" Height="19" Margin="0,0,15,0"/>
+                    <TextBlock Text="HAKKINDA/GÜVENLİK" VerticalAlignment="Center" FontSize="11.5"/>
                   </StackPanel>
                 </Button>
               </StackPanel>

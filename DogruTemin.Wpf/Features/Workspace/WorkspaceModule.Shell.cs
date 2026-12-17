@@ -37,15 +37,12 @@ internal sealed partial class WorkspaceModule
         Context.Catalog._editingFirm = null;
         Context.Catalog._editingProduct = null;
         Context.Offers._offerEditingFirm = null;
-        Context.Session.OfferEditorDirty = false;
-        Context.Session.PreferredWinnerFirmId = string.Empty;
-        Context.Session.RecordId = string.Empty;
-        Context.Session.CreatedAt = DateTime.Now;
+        Context.Session.LoadMetadata(new DogruTemin.Core.Models.ProcurementData());
         settings ??= Context.State.Settings;
         for (var i = 1; i <= 3; i++)
         {
-            Context.State.InspectionCommission.Add(new CommissionMember { No = i });
-            Context.State.MarketCommission.Add(new CommissionMember { No = i });
+            Context.State.InspectionCommission.Add(CopyMember(settings.DefaultInspectionCommission.ElementAtOrDefault(i - 1), i));
+            Context.State.MarketCommission.Add(CopyMember(settings.DefaultMarketCommission.ElementAtOrDefault(i - 1), i));
         }
 
         View<DogruTemin.Wpf.LargeDatePicker>("AssignmentDatePicker").SelectedDate = null;
@@ -81,8 +78,9 @@ internal sealed partial class WorkspaceModule
         View<System.Windows.Controls.TextBox>("AuthorizedDutyBox").Text = preservedInstitution?.AuthorizedDuty ?? string.Empty;
         View<System.Windows.Controls.TextBox>("AuthorizedTitleBox").Text = preservedInstitution?.AuthorizedTitle ?? string.Empty;
         View<System.Windows.Controls.CheckBox>("AutoBackupCheckBox").IsChecked = true;
-        Context.Session.OperationNumber = string.Empty;
         Context.Catalog.ClearFirmForm();
         Context.Catalog.ClearProductForm();
     }
+    private static CommissionMember CopyMember(DogruTemin.Core.Models.CommissionMember? member, int number) =>
+        new() { No = number, Name = member?.Name ?? string.Empty, Title = member?.Title ?? string.Empty };
 }

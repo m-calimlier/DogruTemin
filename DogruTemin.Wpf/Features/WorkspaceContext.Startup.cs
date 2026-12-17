@@ -4,6 +4,7 @@ using DogruTemin.Core.Models;
 using DogruTemin.Core.Services;
 using DogruTemin.Wpf.Services;
 using System;
+using System.IO;
 using System.Windows;
 using System.Windows.Data;
 
@@ -50,7 +51,18 @@ internal sealed partial class WorkspaceContext
         else
         {
             Workspace.ApplyDataToUi(loaded);
-            Storage.EnsureArchived(loaded);
+            try
+            {
+                Storage.EnsureArchived(loaded);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                loadWarning = string.Join("\n", new[]
+                {
+                    loadWarning,
+                    "İşlem açıldı ancak çalışma kopyası diske yazılamadı: " + error.Message
+                }.Where(message => !string.IsNullOrWhiteSpace(message)));
+            }
         }
 
         Shell.ReportStartup(84, "Belge ve rapor bileşenleri hazırlanıyor...");

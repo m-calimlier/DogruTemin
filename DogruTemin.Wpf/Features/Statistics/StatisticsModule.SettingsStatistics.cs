@@ -20,7 +20,7 @@ internal sealed partial class StatisticsModule
         if (statisticsYearBox is null)
             return;
         var selected = statisticsYearBox.SelectedItem?.ToString();
-        var years = Context.Storage.ListRecords().Where(x => x.Dates.ApprovalDate.HasValue).Select(x => x.Dates.ApprovalDate!.Value.Year).Distinct().OrderByDescending(x => x).ToList();
+        var years = Context.Storage.ListRecordSummaries().Where(x => x.ApprovalDate.HasValue).Select(x => x.ApprovalDate!.Value.Year).Distinct().OrderByDescending(x => x).ToList();
         if (!years.Contains(DateTime.Now.Year))
             years.Add(DateTime.Now.Year);
         years = years.Distinct().OrderByDescending(x => x).ToList();
@@ -48,11 +48,11 @@ internal sealed partial class StatisticsModule
     {
         if (View<System.Windows.Controls.TextBlock>("StatisticsOperationCountText")is null || View<System.Windows.Controls.ComboBox>("StatisticsYearBox")is null)
             return;
-        var allRecords = Context.Storage.ListRecords().ToList();
-        var missingDateCount = allRecords.Count(x => !x.Dates.ApprovalDate.HasValue);
+        var allRecords = Context.Storage.ListRecordSummaries().ToList();
+        var missingDateCount = allRecords.Count(x => !x.ApprovalDate.HasValue);
         var selectedText = View<System.Windows.Controls.ComboBox>("StatisticsYearBox").SelectedItem?.ToString() ?? DateTime.Now.Year.ToString(CultureInfo.InvariantCulture);
         int? selectedYear = int.TryParse(selectedText, out var parsedYear) ? parsedYear : null;
-        var records = allRecords.Where(x => x.Dates.ApprovalDate.HasValue).Where(x => !selectedYear.HasValue || x.Dates.ApprovalDate!.Value.Year == selectedYear.Value).OrderBy(x => x.Dates.ApprovalDate).ToList();
+        var records = allRecords.Where(x => x.ApprovalDate.HasValue).Where(x => !selectedYear.HasValue || x.ApprovalDate!.Value.Year == selectedYear.Value).OrderBy(x => x.ApprovalDate).ToList();
         decimal approximateTotal = 0m, finalTotal = 0m, savingsTotal = 0m;
         var financialCompleteCount = 0;
         var operationRows = new List<StatisticsOperationRow>();
@@ -60,19 +60,18 @@ internal sealed partial class StatisticsModule
         var monthTotals = new decimal[13];
         foreach (var data in records)
         {
-            var calc = ProcurementEngine.Calculate(data);
-            var date = data.Dates.ApprovalDate!.Value;
+            var date = data.ApprovalDate!.Value;
             monthCounts[date.Month]++;
-            if (calc.MarketResultTotal > 0m)
-                monthTotals[date.Month] += calc.MarketResultTotal;
-            if (calc.ApproximateCostTotal > 0m && calc.MarketResultTotal > 0m)
+            if (data.FinalTotal > 0m)
+                monthTotals[date.Month] += data.FinalTotal;
+            if (data.ApproximateTotal > 0m && data.FinalTotal > 0m)
             {
                 financialCompleteCount++;
-                approximateTotal += calc.ApproximateCostTotal;
-                finalTotal += calc.MarketResultTotal;
-                var savings = calc.ApproximateCostTotal - calc.MarketResultTotal;
+                approximateTotal += data.ApproximateTotal;
+                finalTotal += data.FinalTotal;
+                var savings = data.ApproximateTotal - data.FinalTotal;
                 savingsTotal += savings;
-                operationRows.Add(new StatisticsOperationRow { RecordId = data.RecordId, JobTitle = string.IsNullOrWhiteSpace(data.JobTitle) ? "Başlıksız işlem" : data.JobTitle, Date = date, DateText = date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture), ApproximateTotal = calc.ApproximateCostTotal, FinalTotal = calc.MarketResultTotal, Savings = savings, FinalText = NumberParser.Money(calc.MarketResultTotal), SavingsText = (savings >= 0m ? "+" : "") + NumberParser.Money(savings) });
+                operationRows.Add(new StatisticsOperationRow { RecordId = data.RecordId, JobTitle = string.IsNullOrWhiteSpace(data.JobTitle) ? "Başlıksız işlem" : data.JobTitle, Date = date, DateText = date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture), ApproximateTotal = data.ApproximateTotal, FinalTotal = data.FinalTotal, Savings = savings, FinalText = NumberParser.Money(data.FinalTotal), SavingsText = (savings >= 0m ? "+" : "") + NumberParser.Money(savings) });
             }
         }
 

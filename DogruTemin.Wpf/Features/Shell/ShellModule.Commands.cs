@@ -43,10 +43,11 @@ internal sealed partial class ShellModule
 
     internal void UpdateMaximizeRestoreButton()
     {
-        if (View<System.Windows.Controls.TextBlock>("MaximizeRestoreIcon")is null || View<System.Windows.Controls.Button>("MaximizeRestoreButton")is null)
+        if (View<System.Windows.Shapes.Path>("MaximizeRestoreIcon")is null || View<System.Windows.Controls.Button>("MaximizeRestoreButton")is null)
             return;
         var isMaximized = Context.Window.WindowState == WindowState.Maximized;
-        View<System.Windows.Controls.TextBlock>("MaximizeRestoreIcon").Text = isMaximized ? "\uE923" : "\uE922";
+        View<System.Windows.Shapes.Path>("MaximizeRestoreIcon").Data = System.Windows.Media.Geometry.Parse(
+            isMaximized ? "M3,3 V1 H11 V9 H9 M1,3 H9 V11 H1 Z" : "M1,1 H11 V11 H1 Z");
         View<System.Windows.Controls.Button>("MaximizeRestoreButton").ToolTip = isMaximized ? "Geri yükle" : "Tam ekran";
     }
 

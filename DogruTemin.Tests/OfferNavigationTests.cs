@@ -53,6 +53,7 @@ public sealed class OfferNavigationTests
                 VerifyLiveDocumentPreviews(window);
                 VerifyArchiveEditAndMonthlyDistribution(window, storage);
                 VerifyPageActionsReachTheirOwningModules(window);
+                VerifyNewOperationUsesSavedCommissions(window, storage);
             }
             catch (Exception ex)
             {
@@ -84,6 +85,33 @@ public sealed class OfferNavigationTests
         }
     }
 
+    private static void VerifyNewOperationUsesSavedCommissions(MainWindow window, StorageService storage)
+    {
+        var state = window.Features.State;
+        if (state.InspectionCommission.Count == 0)
+            state.InspectionCommission.Add(new DogruTemin.Wpf.Models.CommissionMember { No = 1 });
+        if (state.MarketCommission.Count == 0)
+            state.MarketCommission.Add(new DogruTemin.Wpf.Models.CommissionMember { No = 1 });
+        state.InspectionCommission[0].Name = "Muayene Üyesi";
+        state.MarketCommission[0].Name = "Piyasa Üyesi";
+        WorkspaceTestDriver.Invoke(window, "SaveApplicationSettings_Click", new object[] { window, new RoutedEventArgs() });
+        Assert.Equal("Piyasa Üyesi", storage.LoadSettings().DefaultMarketCommission[0].Name);
+
+        window.Session.LoadMetadata(new DogruTemin.Core.Models.ProcurementData());
+        var archivedCount = storage.ListRecords().Count;
+        var button = Assert.IsType<Button>(window.FindName("NewOperationButton"));
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        Assert.Empty(window.Products);
+        Assert.Empty(window.Firms);
+        Assert.Null(window.Session.LastOutput);
+        Assert.Equal(archivedCount, storage.ListRecords().Count);
+        Assert.Equal("Muayene Üyesi", state.InspectionCommission[0].Name);
+        Assert.Equal("Piyasa Üyesi", state.MarketCommission[0].Name);
+        state.MarketCommission[0].Name = "Bu işleme özel üye";
+        Assert.Equal("Piyasa Üyesi", state.Settings.DefaultMarketCommission[0].Name);
+    }
+
     private static void VerifyPageActionsReachTheirOwningModules(MainWindow window)
     {
         Assert.Equal(9, window.Features.Modules.Count);
@@ -95,7 +123,6 @@ public sealed class OfferNavigationTests
         Assert.True(window.Session.ProductEditorDirty); // The UserControl routes TextChanged to Catalog.
         box.Text = previous;
         window.Session.ProductEditorDirty = dirty;
-        Assert.Throws<ArgumentException>(() => window.Features.HandleAction("unknown-action", null, EventArgs.Empty));
         WorkspaceTestDriver.Invoke(window, "RefreshSaveStatusVisual", null);
     }
 
@@ -151,6 +178,31 @@ public sealed class OfferNavigationTests
         Assert.Same(preview.Image, Assert.Single(UiTree.Descendants<Image>(popup)).Source);
         var data = (DogruTemin.Core.Models.ProcurementData)WorkspaceTestDriver.Invoke(window, "BuildPreviewData", null)!;
         Assert.Equal(10, data.Products.Count);
+        var preparationImage = preview.Image;
+        var inspection = window.FinalPreviews.Single(item => item.Type == DogruTemin.Core.Models.OutputDocumentType.InspectionAcceptanceReport);
+        var inspectionImage = inspection.Image;
+        var delivery = Assert.IsType<LargeDatePicker>(window.FindName("DeliveryDatePicker"));
+        window.Features.State.SuppressDirtyTracking = true;
+        try { delivery.SelectedDate = (delivery.SelectedDate ?? DateTime.Today).AddDays(1); }
+        finally { window.Features.State.SuppressDirtyTracking = false; }
+        window.Features.Documents.InvalidateDocumentPreviews();
+        var renderFrame = new System.Windows.Threading.DispatcherFrame();
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        var renderCheck = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(75)
+        };
+        renderCheck.Tick += (_, _) =>
+        {
+            if (!ReferenceEquals(inspectionImage, inspection.Image) || DateTime.UtcNow >= deadline)
+                renderFrame.Continue = false;
+        };
+        renderCheck.Start();
+        try { System.Windows.Threading.Dispatcher.PushFrame(renderFrame); }
+        finally { renderCheck.Stop(); }
+        Assert.NotNull(inspection.Image);
+        Assert.NotSame(inspectionImage, inspection.Image);
+        Assert.Same(preparationImage, preview.Image);
         popup.Close();
         var grid = (DataGrid)window.FindName("ProductGrid");
         Assert.Equal(DataGridGridLinesVisibility.All, grid.GridLinesVisibility);

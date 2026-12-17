@@ -291,8 +291,6 @@ internal sealed partial class WorkspaceModule
         View<System.Windows.Controls.TextBlock>("HomeFirmCountText").Text = firmCount.ToString(CultureInfo.InvariantCulture);
         View<System.Windows.Controls.TextBlock>("HomeFirmCountHintText").Text = firmCount >= 3 ? $"{firmCount} firma hazır" : $"{firmCount} / en az 3";
         View<System.Windows.Controls.TextBlock>("ActiveOperationText").Text = !string.IsNullOrWhiteSpace(data.JobTitle) ? data.JobTitle : (!string.IsNullOrWhiteSpace(data.OperationNumber) ? data.OperationNumber : "Yeni İşlem");
-        View<System.Windows.Controls.TextBlock>("HeaderReadinessText").Text = $"%{readiness}";
-        UpdateReadinessRing(readiness);
         View<System.Windows.Controls.TextBlock>("HomeJobTitleText").Text = string.IsNullOrWhiteSpace(data.JobTitle) ? "Henüz aktif işlem başlığı girilmedi" : data.JobTitle;
         View<System.Windows.Controls.TextBlock>("HomeApprovalDateText").Text = data.Dates.ApprovalDate.HasValue ? $"Harcama belgesi tarihi: {data.Dates.ApprovalDate:dd.MM.yyyy}" : "Harcama belgesi tarihi: Henüz belirtilmedi";
         View<System.Windows.Controls.TextBlock>("HomeOperationNumberText").Text = string.IsNullOrWhiteSpace(data.OperationNumber) ? "Henüz yok" : data.OperationNumber;
@@ -338,22 +336,5 @@ internal sealed partial class WorkspaceModule
         View<System.Windows.Controls.TextBlock>("HomeReadinessHintText").Text = readiness >= 100 && homeWarningCount == 0 ? "Temel hazırlık tamam. Akıllı iş akışı tüm aşamaların durumunu tek bakışta gösteriyor." : homeWarningCount > 0 ? $"{homeWarningCount} kontrol noktası dikkat istiyor. Akıllı iş akışı ilk eksik aşamayı gösteriyor." : "Süreç bilgileri girildikçe hazırlık durumu otomatik güncellenir.";
         UpdateHomeProcessMap(data);
         Context.Documents.InvalidateDocumentPreviews();
-    }
-
-    internal void UpdateReadinessRing(int percent)
-    {
-        var p = Math.Clamp(percent, 0, 100);
-        if (p <= 0)
-        {
-            View<System.Windows.Shapes.Path>("HeaderReadinessArc").Data = Geometry.Empty;
-            return;
-        }
-
-        var angle = p >= 100 ? 359.99 : 360.0 * p / 100.0;
-        var radians = (angle - 90.0) * Math.PI / 180.0;
-        var x = 24.0 + 20.0 * Math.Cos(radians);
-        var y = 24.0 + 20.0 * Math.Sin(radians);
-        var large = angle > 180.0 ? 1 : 0;
-        View<System.Windows.Shapes.Path>("HeaderReadinessArc").Data = Geometry.Parse(string.Format(CultureInfo.InvariantCulture, "M24,4 A20,20 0 {0} 1 {1:0.###},{2:0.###}", large, x, y));
     }
 }

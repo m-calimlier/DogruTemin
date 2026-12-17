@@ -53,7 +53,7 @@ internal sealed partial class ShellModule
 
     internal void ConfigureFixedWindowForCurrentScreen()
     {
-        ResponsiveLayoutService.ApplyPreference(Context.Window, "Auto");
+        ResponsiveLayoutService.ApplyPreference(Context.Window, "1920x1080");
     }
 
     internal void MainWindow_SourceInitialized(object? sender, EventArgs e)

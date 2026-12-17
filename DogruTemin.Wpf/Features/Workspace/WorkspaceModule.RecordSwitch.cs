@@ -37,18 +37,28 @@ internal sealed partial class WorkspaceModule
     {
         if (!ConfirmRecordSwitch())
             return;
-        Context.Shell.ReportStartup(64, "Ayarlar yükleniyor...");
-        Context.State.Settings = Context.Storage.LoadSettings();
+        try
+        {
+            Context.Storage.ClearActiveFile();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(Context.Window, "Yeni işlem açılamadı: " + ex.Message, "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
         Context.State.SuppressDirtyTracking = true;
-        InitializeBlankState(Context.State.Settings);
-        Context.State.SuppressDirtyTracking = false;
-        Context.Storage.ClearActiveFile();
-        Context.Session.ArchiveEditRecordId = null;
-        Context.Session.Revision = 0;
-        Context.Session.LastOutput = null;
+        try
+        {
+            InitializeBlankState(Context.State.Settings);
+        }
+        finally
+        {
+            Context.State.SuppressDirtyTracking = false;
+        }
         UpdateDerivedState();
-        Context.Session.RecordDirty = true;
         ShowDirtyStatus("Kaydedilmedi • Yeni işlem");
         Context.Shell.ShowView("General");
+        View<TextBox>("JobTitleBox").Focus();
     }
 }

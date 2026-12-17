@@ -1,4 +1,4 @@
-﻿using DogruTemin.Core.Modules.Archive;
+using DogruTemin.Core.Modules.Archive;
 using DogruTemin.Wpf.Models;
 using DogruTemin.Core.Services;
 using DogruTemin.Wpf.Services;
@@ -24,7 +24,7 @@ internal sealed partial class ArchiveModule
             var data = summary.Record;
             var lastSaved = summary.LastSavedAt;
             var isActive = summary.IsActive;
-            Context.State.ArchiveRecords.Add(new ArchiveRecordRow { RecordId = data.RecordId, Status = isActive ? "AKTİF" : "ARŞİV", IsActive = isActive, OperationNumber = string.IsNullOrWhiteSpace(data.OperationNumber) ? "—" : data.OperationNumber, JobTitle = string.IsNullOrWhiteSpace(data.JobTitle) ? "Başlıksız işlem" : data.JobTitle, ApprovalDate = data.Dates.ApprovalDate?.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) ?? "—", ApprovalSortKey = data.Dates.ApprovalDate ?? DateTime.MinValue, ProductCount = summary.ProductCount, FirmCount = summary.FirmCount, FinalTotal = NumberParser.Money(summary.FinalTotal), FinalTotalValue = summary.FinalTotal, OutputStatus = SavedDocumentService.OutputStatus(data), LastSaved = lastSaved.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture), LastSavedValue = lastSaved });
+            Context.State.ArchiveRecords.Add(new ArchiveRecordRow { RecordId = data.RecordId, Status = isActive ? "AKTİF" : "ARŞİV", IsActive = isActive, OperationNumber = string.IsNullOrWhiteSpace(data.OperationNumber) ? "—" : data.OperationNumber, JobTitle = string.IsNullOrWhiteSpace(data.JobTitle) ? "Başlıksız işlem" : data.JobTitle, ApprovalDate = data.ApprovalDate?.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) ?? "—", ApprovalSortKey = data.ApprovalDate ?? DateTime.MinValue, ProductCount = summary.ProductCount, FirmCount = summary.FirmCount, FinalTotal = NumberParser.Money(summary.FinalTotal), FinalTotalValue = summary.FinalTotal, OutputStatus = SavedDocumentService.OutputStatus(data.Output), LastSaved = lastSaved.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture), LastSavedValue = lastSaved });
         }
 
         ApplyArchiveView();

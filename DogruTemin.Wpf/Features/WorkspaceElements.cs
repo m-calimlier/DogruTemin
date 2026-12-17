@@ -29,17 +29,9 @@ internal static class WorkspaceElements
     }
 }
 
-internal interface IWorkspaceActionSink
-{
-    void HandleWorkspaceAction(string action, object? sender, EventArgs args);
-}
-
 internal static class WorkspaceActionRouter
 {
-    internal static void Dispatch(FrameworkElement source, string action, object? sender, EventArgs args)
-    {
-        // InitializeComponent may fire change events before the page belongs to its window.
-        if (Window.GetWindow(source)is IWorkspaceActionSink sink)
-            sink.HandleWorkspaceAction(action, sender, args);
-    }
+    // Initial XAML events may fire before the page is attached to its window.
+    internal static WorkspaceContext? Find(FrameworkElement source) =>
+        (Window.GetWindow(source) as MainWindow)?.Features;
 }

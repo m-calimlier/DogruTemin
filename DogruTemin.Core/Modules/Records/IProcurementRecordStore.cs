@@ -8,6 +8,7 @@ public interface IProcurementRecordStore
     string? LastBackupWarning { get; }
     IReadOnlyList<string> LastArchiveWarnings { get; }
     IReadOnlyList<ProcurementData> ListRecords();
+    IReadOnlyList<RecordSummary> ListRecordSummaries() => ListRecords().Select(RecordSummary.From).ToArray();
     ProcurementData? LoadRecord(string recordId, out string? warning);
     void Save(ProcurementData data, bool createBackup = true);
     void ActivateRecord(ProcurementData data);

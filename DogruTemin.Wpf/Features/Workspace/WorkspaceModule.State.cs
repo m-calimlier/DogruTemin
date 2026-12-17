@@ -14,7 +14,6 @@ internal sealed partial class WorkspaceModule
 
     internal void ShowDirtyStatus(string text = "Kaydedilmedi")
     {
-        View<System.Windows.Shapes.Ellipse>("SaveStatusDot").Fill = new SolidColorBrush(Color.FromRgb(255, 180, 31));
         View<System.Windows.Controls.TextBlock>("SaveStatusText").Foreground = new SolidColorBrush(Color.FromRgb(255, 230, 183));
         View<System.Windows.Controls.TextBlock>("SaveStatusText").Text = text;
         RefreshArchiveEditState();
@@ -22,7 +21,6 @@ internal sealed partial class WorkspaceModule
 
     internal void SetSaveErrorStatus()
     {
-        View<System.Windows.Shapes.Ellipse>("SaveStatusDot").Fill = new SolidColorBrush(Color.FromRgb(224, 82, 82));
         View<System.Windows.Controls.TextBlock>("SaveStatusText").Foreground = new SolidColorBrush(Color.FromRgb(255, 220, 220));
         View<System.Windows.Controls.TextBlock>("SaveStatusText").Text = "Kayıt başarısız";
     }
@@ -40,8 +38,7 @@ internal sealed partial class WorkspaceModule
 
     internal void ShowSavedStatus()
     {
-        View<System.Windows.Shapes.Ellipse>("SaveStatusDot").Fill = new SolidColorBrush(Color.FromRgb(67, 199, 122));
-        View<System.Windows.Controls.TextBlock>("SaveStatusText").Foreground = new SolidColorBrush(Color.FromRgb(221, 246, 231));
+        View<System.Windows.Controls.TextBlock>("SaveStatusText").Foreground = new SolidColorBrush(Color.FromRgb(255, 226, 161));
         View<System.Windows.Controls.TextBlock>("SaveStatusText").Text = Context.Session.LastSavedAt.HasValue ? $"Kaydedildi • {Context.Session.LastSavedAt.Value:HH:mm}" : "Kaydedildi";
         UpdateHomeActivitySummary();
         RefreshArchiveEditState();

@@ -1,4 +1,4 @@
-﻿using System.Xml.Linq;
+using System.Xml.Linq;
 using DogruTemin.Core.Models;
 
 namespace DogruTemin.Tests;
@@ -107,7 +107,7 @@ public sealed class WorkflowUiRefinementsTests
     public void InstitutionSaveButtonFitsItsCaption()
     {
         var document = LoadMainWindowXaml();
-        var button = document.Descendants().Single(element => (string?)element.Attribute("Content") == "KURUM BİLGİSİNİ KAYDET");
+        var button = document.Descendants().Single(element => (string?)element.Attribute("Content") == "KURUM VE KOMİSYONLARI KAYDET");
         Assert.Null(button.Attribute("Width"));
         Assert.True(double.Parse((string)button.Attribute("MinWidth")!, System.Globalization.CultureInfo.InvariantCulture) >= 240);
     }

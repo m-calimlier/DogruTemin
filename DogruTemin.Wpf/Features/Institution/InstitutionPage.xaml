@@ -121,7 +121,7 @@
       </Border>
       <Border Style="{StaticResource WorkspaceNote}">
         <Grid>
-          <Button HorizontalAlignment="Right" Style="{StaticResource WorkspaceAction}" Content="KURUM BİLGİSİNİ KAYDET" MinWidth="240" Height="40" Padding="16,6" FontSize="13" Click="SaveApplicationSettings_Click"/>
+          <Button HorizontalAlignment="Right" Style="{StaticResource WorkspaceAction}" Content="KURUM VE KOMİSYONLARI KAYDET" MinWidth="270" Height="40" Padding="16,6" FontSize="13" Click="SaveApplicationSettings_Click"/>
         </Grid>
       </Border>
     </StackPanel>

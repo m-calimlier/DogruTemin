@@ -1,4 +1,4 @@
-﻿using DogruTemin.Core.Models;
+using DogruTemin.Core.Models;
 using DogruTemin.Core.Services;
 
 namespace DogruTemin.Tests;
@@ -51,6 +51,65 @@ public class StorageServiceTests : IDisposable
         Assert.Equal("legacy", File.ReadAllText(Path.Combine(preferred, "Veri", "eski.txt")));
         Assert.Equal("preferred-value", File.ReadAllText(Path.Combine(preferred, "Veri", "ortak.txt")));
         Assert.Equal("legacy-value", File.ReadAllText(Path.Combine(legacy, "Veri", "ortak.txt")));
+    }
+
+    [Fact]
+    public void LoadReconcilesAnOlderActiveCopyWithTheSameArchiveRecord()
+    {
+        var storage = new StorageService(Path.Combine(_temp, "revision"));
+        var data = new ProcurementData { RecordId = "revision", JobTitle = "İlk sürüm" };
+        storage.Save(data, createBackup: false);
+        var stale = File.ReadAllBytes(storage.ActiveFile);
+        data.JobTitle = "Yeni sürüm";
+        storage.Save(data, createBackup: false);
+        File.WriteAllBytes(storage.ActiveFile, stale);
+
+        var recovered = Assert.IsType<ProcurementData>(storage.Load(out var warning));
+        Assert.Equal(data.Revision, recovered.Revision);
+        Assert.Equal("Yeni sürüm", recovered.JobTitle);
+        Assert.NotNull(warning);
+    }
+
+    [Fact]
+    public void ArchiveIndexRefreshesAfterSaveAndDelete()
+    {
+        var storage = new StorageService(Path.Combine(_temp, "summary"));
+        var data = new ProcurementData { RecordId = "summary", JobTitle = "Önceki başlık" };
+        storage.Save(data, createBackup: false);
+        var previous = Assert.Single(storage.ListRecordSummaries());
+        Assert.Same(previous, Assert.Single(storage.ListRecordSummaries()));
+        data.JobTitle = "Güncel başlık";
+        storage.Save(data, createBackup: false);
+
+        Assert.Equal("Güncel başlık", Assert.Single(storage.ListRecordSummaries()).JobTitle);
+        Assert.Equal("Önceki başlık", previous.JobTitle);
+        Assert.True(storage.DeleteRecord(data.RecordId));
+        Assert.Empty(storage.ListRecordSummaries());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RestoreSwapFailurePreservesTheOriginalDirectory(bool firstMoveFails)
+    {
+        var root = Path.Combine(_temp, "swap");
+        var active = Path.Combine(root, "Veri");
+        var staging = Path.Combine(root, "Aday");
+        var previous = Path.Combine(root, "Önceki");
+        Directory.CreateDirectory(active);
+        var original = Path.Combine(active, "kayit.txt");
+        File.WriteAllText(original, "orijinal");
+        if (firstMoveFails)
+        {
+            Directory.CreateDirectory(previous);
+            File.WriteAllText(Path.Combine(previous, "mevcut.txt"), "koru");
+            Directory.CreateDirectory(staging);
+        }
+
+        Assert.ThrowsAny<IOException>(() =>
+            DogruTemin.Wpf.Services.ApplicationSafetyService.ReplaceDataDirectory(active, staging, previous));
+        Assert.Equal("orijinal", File.ReadAllText(original));
+        Assert.Equal(firstMoveFails, Directory.Exists(previous));
     }
 
     public void Dispose()

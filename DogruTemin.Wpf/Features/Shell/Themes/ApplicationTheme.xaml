@@ -3,12 +3,12 @@
   <ResourceDictionary.MergedDictionaries>
     <ResourceDictionary Source="AtlasTokens.xaml"/>
   </ResourceDictionary.MergedDictionaries>
-  <Color x:Key="Navy900">#0A1629</Color>
-  <Color x:Key="Navy950">#0A1629</Color>
+  <Color x:Key="Navy900">#0B162B</Color>
+  <Color x:Key="Navy950">#091426</Color>
   <Color x:Key="Blue600">#2468D8</Color>
   <Color x:Key="Blue700">#1756B8</Color>
-  <Color x:Key="Gold500">#DFBC70</Color>
-  <Color x:Key="Gold600">#CDA858</Color>
+  <Color x:Key="Gold500">#F4C45E</Color>
+  <Color x:Key="Gold600">#D5AB56</Color>
   <Color x:Key="Danger500">#E53935</Color>
   <Color x:Key="Text900">#0A1629</Color>
   <Color x:Key="Text600">#526277</Color>
@@ -25,20 +25,35 @@
   <SolidColorBrush x:Key="Text600Brush" Color="{StaticResource Text600}"/>
   <SolidColorBrush x:Key="Line200Brush" Color="{StaticResource Line200}"/>
   <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource Surface}"/>
-  <SolidColorBrush x:Key="MetricGold" Color="#DFBC70"/>
-  <SolidColorBrush x:Key="SlateBorderBrush" Color="#43566D"/>
-  <SolidColorBrush x:Key="SlateInsetBorderBrush" Color="#43566D"/>
-  <SolidColorBrush x:Key="SlateFieldBrush" Color="#0D1C30"/>
-  <SolidColorBrush x:Key="InsetCardSurface" Color="#13263E"/>
+  <SolidColorBrush x:Key="MetricGold" Color="#F4C45E"/>
+  <SolidColorBrush x:Key="SlateBorderBrush" Color="#617C99"/>
+  <SolidColorBrush x:Key="SlateInsetBorderBrush" Color="#384C64"/>
+  <SolidColorBrush x:Key="SlateFieldBrush" Color="#23374E"/>
+  <SolidColorBrush x:Key="InsetCardSurface" Color="#132541"/>
   <!-- Barut Mavisi çalışma alanı -->
-  <SolidColorBrush x:Key="PremiumPanelBrush" Color="#13263E"/>
-  <SolidColorBrush x:Key="PremiumInputBrush" Color="#0D1C30"/>
-  <SolidColorBrush x:Key="PremiumInputBorderBrush" Color="#43566D"/>
+  <SolidColorBrush x:Key="PremiumPanelBrush" Color="#132541"/>
+  <SolidColorBrush x:Key="PremiumInputBrush" Color="#082744"/>
+  <SolidColorBrush x:Key="PremiumInputBorderBrush" Color="#365874"/>
   <SolidColorBrush x:Key="PremiumTextBrush" Color="#EDF1F6"/>
-  <SolidColorBrush x:Key="PremiumMutedTextBrush" Color="#ACBBCC"/>
-  <SolidColorBrush x:Key="PremiumGoldBorderBrush" Color="#43566D"/>
+  <SolidColorBrush x:Key="PremiumMutedTextBrush" Color="#B9CBDA"/>
+  <SolidColorBrush x:Key="PremiumGoldBorderBrush" Color="#AD9054"/>
   <!-- Aşama 2.2: uygulama genelinde tipografi standardı -->
   <!-- Aşama 2.4: tüm metinler kontrol alanında dikey olarak ortalanır -->
+  <Style x:Key="HeaderInfoCard" TargetType="Border">
+    <Setter Property="Background" Value="#23374E"/>
+    <Setter Property="BorderBrush" Value="#384C64"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="9"/>
+  </Style>
+  <Style x:Key="HeaderCaptionGlyph" TargetType="Path">
+    <Setter Property="Width" Value="12"/>
+    <Setter Property="Height" Value="12"/>
+    <Setter Property="Stroke" Value="White"/>
+    <Setter Property="StrokeThickness" Value="1.2"/>
+    <Setter Property="HorizontalAlignment" Value="Center"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="IsHitTestVisible" Value="False"/>
+  </Style>
   <Style TargetType="TextBlock">
     <Setter Property="FontFamily" Value="Segoe UI"/>
     <Setter Property="FontSize" Value="{StaticResource AtlasBodyFontSize}"/>
@@ -85,6 +100,7 @@
                   <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                   <Setter Property="VerticalAlignment" Value="Center"/>
                 </Style>
+
               </ContentPresenter.Resources>
             </ContentPresenter>
           </Border>
@@ -107,10 +123,18 @@
     <Setter Property="FontSize" Value="14"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
   </Style>
+  <Style x:Key="HeaderWindowButton" TargetType="Button" BasedOn="{StaticResource ModernButton}">
+    <Setter Property="Width" Value="42"/>
+    <Setter Property="Height" Value="34"/>
+    <Setter Property="MinHeight" Value="34"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="White"/>
+    <Setter Property="Padding" Value="0"/>
+  </Style>
   <!-- R13: tüm ana paneller için ortak tipografi standardı -->
   <Style x:Key="PageTitle" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="Segoe UI"/>
-    <Setter Property="FontSize" Value="25"/>
+    <Setter Property="FontSize" Value="19.5"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Foreground" Value="{StaticResource PremiumTextBrush}"/>
     <Setter Property="Margin" Value="2,0,0,3"/>
@@ -118,7 +142,7 @@
   </Style>
   <Style x:Key="PageSubtitle" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="Segoe UI"/>
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="11.5"/>
     <Setter Property="FontWeight" Value="Normal"/>
     <Setter Property="Foreground" Value="{StaticResource PremiumMutedTextBrush}"/>
     <Setter Property="Margin" Value="2,6,0,20"/>
@@ -126,7 +150,7 @@
   </Style>
   <Style x:Key="SectionTitle" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="Segoe UI"/>
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="13.5"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Foreground" Value="{StaticResource MetricGold}"/>
     <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
@@ -140,7 +164,7 @@
   </Style>
   <Style x:Key="FieldLabel" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="Segoe UI"/>
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="11.5"/>
     <Setter Property="FontWeight" Value="Normal"/>
     <Setter Property="Foreground" Value="{StaticResource PremiumMutedTextBrush}"/>
     <Setter Property="Margin" Value="0,0,0,7"/>
@@ -285,14 +309,14 @@
   <Style x:Key="PremiumSectionTitle" TargetType="TextBlock" BasedOn="{StaticResource SectionTitle}">
     <Setter Property="Foreground" Value="{StaticResource MetricGold}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="13.5"/>
   </Style>
   <Style x:Key="PremiumSectionSubtitle" TargetType="TextBlock" BasedOn="{StaticResource SectionSubtitle}">
     <Setter Property="Foreground" Value="{StaticResource PremiumMutedTextBrush}"/>
   </Style>
   <Style x:Key="PremiumFieldLabel" TargetType="TextBlock" BasedOn="{StaticResource FieldLabel}">
     <Setter Property="Foreground" Value="{StaticResource PremiumMutedTextBrush}"/>
-    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="FontSize" Value="11.5"/>
     <Setter Property="FontWeight" Value="Normal"/>
     <Setter Property="Margin" Value="0,0,0,7"/>
   </Style>
@@ -539,16 +563,17 @@
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="HorizontalContentAlignment" Value="Left"/>
     <Setter Property="BorderThickness" Value="0"/>
-    <Setter Property="Height" Value="{StaticResource AtlasFieldHeight}"/>
-    <Setter Property="Padding" Value="18,0"/>
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="Height" Value="44"/>
+    <Setter Property="Padding" Value="11,0"/>
+    <Setter Property="FontFamily" Value="Segoe UI"/>
+    <Setter Property="FontSize" Value="11.5"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Grid Background="{TemplateBinding Background}" Margin="8,1,9,1">
+          <Grid Background="{TemplateBinding Background}" >
             <Border x:Name="Accent" Width="4" HorizontalAlignment="Left" Background="Transparent"/>
-            <ContentPresenter Margin="12,0,0,0" VerticalAlignment="Center"/>
+            <ContentPresenter Margin="6,0,0,0" VerticalAlignment="Center"/>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="Tag" Value="Active">
@@ -567,9 +592,9 @@
     </Setter>
   </Style>
   <Style x:Key="SubNavButton" TargetType="Button" BasedOn="{StaticResource NavButton}">
-    <Setter Property="Height" Value="38"/>
+    <Setter Property="Height" Value="44"/>
     <Setter Property="Padding" Value="30,0,8,0"/>
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="11.5"/>
     <Setter Property="Foreground" Value="#E5EDF6"/>
   </Style>
   <!-- EDHS ile ortak lacivert/altın kart ve vektör sembol dili. -->

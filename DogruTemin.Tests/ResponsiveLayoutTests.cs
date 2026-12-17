@@ -1,4 +1,4 @@
-﻿using DogruTemin.Wpf;
+using DogruTemin.Wpf;
 
 namespace DogruTemin.Tests;
 
@@ -74,7 +74,7 @@ public sealed class ResponsiveLayoutTests
             storage.SaveSettings(new() { WindowSizePreference = "1366x768" });
             Assert.Equal("1366x768", storage.LoadSettings().WindowSizePreference);
             storage.SaveSettings(new() { WindowSizePreference = "invalid" });
-            Assert.Equal("Auto", storage.LoadSettings().WindowSizePreference);
+            Assert.Equal("1920x1080", storage.LoadSettings().WindowSizePreference);
         }
         finally { Directory.Delete(folder, true); }
     }

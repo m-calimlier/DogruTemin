@@ -1,3 +1,4 @@
+using DogruTemin.Core.Modules.Records;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -121,33 +122,39 @@ public sealed class SavedDocumentService(StorageService storage)
         }
     }
 
-    public static string OutputStatus(ProcurementData data)
+    public static string OutputStatus(ProcurementData data) =>
+        OutputStatus(data.LastOutput is { } output
+            ? new RecordOutputSummary(RecordIntegrity.HasCurrentOutput(data), output.PdfPath,
+                output.PdfHash, output.SnapshotHash, output.PdfFileHashes)
+            : null);
+
+    public static string OutputStatus(RecordOutputSummary? output)
     {
-        if (data.LastOutput is null)
+        if (output is null)
             return "Henüz üretilmedi";
-        if (!RecordIntegrity.HasCurrentOutput(data))
+        if (!output.IsCurrent)
             return "Değişti • yeniden üretin";
-        if (!File.Exists(data.LastOutput.PdfPath))
+        if (!File.Exists(output.PdfPath))
             return "PDF bulunamadı";
         try
         {
-            var snapshotPath = Path.Combine(Path.GetDirectoryName(data.LastOutput.PdfPath)!, "Belge_Kaynak.json");
+            var snapshotPath = Path.Combine(Path.GetDirectoryName(output.PdfPath)!, "Belge_Kaynak.json");
             if (!File.Exists(snapshotPath))
                 return "Kaynak bilgisi bulunamadı";
-            if (Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(snapshotPath))) != data.LastOutput.SnapshotHash)
+            if (Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(snapshotPath))) != output.SnapshotHash)
                 return "Kaynak değişmiş • yeniden üretin";
-            foreach (var(fileName, hash)in data.LastOutput.PdfFileHashes)
+            foreach (var(fileName, hash)in output.PdfFileHashes)
             {
                 if (Path.GetFileName(fileName) != fileName)
                     return "PDF kaynak bilgisi geçersiz";
-                var path = Path.Combine(Path.GetDirectoryName(data.LastOutput.PdfPath)!, fileName);
+                var path = Path.Combine(Path.GetDirectoryName(output.PdfPath)!, fileName);
                 if (!File.Exists(path))
                     return "PDF bulunamadı";
                 if (Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))) != hash)
                     return "PDF değişmiş • yeniden üretin";
             }
 
-            return Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(data.LastOutput.PdfPath))) == data.LastOutput.PdfHash ? "Güncel PDF ✓" : "PDF değişmiş • yeniden üretin";
+            return Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(output.PdfPath))) == output.PdfHash ? "Güncel PDF ✓" : "PDF değişmiş • yeniden üretin";
         }
         catch (IOException)
         {

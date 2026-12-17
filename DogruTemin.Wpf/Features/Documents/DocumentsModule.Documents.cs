@@ -17,18 +17,6 @@ using System.Windows.Media;
 namespace DogruTemin.Wpf.Features.Documents;
 internal sealed partial class DocumentsModule
 {
-    internal void CommissionGrid_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e)
-    {
-        if (!Context.State.SuppressDirtyTracking)
-            Context.Workspace.MarkDirty();
-    }
-
-    internal void CommissionTitle_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!Context.State.SuppressDirtyTracking)
-            Context.Workspace.MarkDirty();
-    }
-
     internal void AnyGlobalField_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (!Context.State.SuppressDirtyTracking)

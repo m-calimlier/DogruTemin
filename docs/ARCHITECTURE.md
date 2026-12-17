@@ -22,17 +22,17 @@ Program dokuz sunum modülünden oluşur. Mevcut ekranlar, hesaplama ve kayıt d
 
 Görünümler bağımsız WPF ad kapsamları oluşturur. `WorkspaceElements` ve `Context.View<T>("kontrolAdı")` kapalı sayfalardaki alanları da çözer. Kontrol bulunana kadar önbelleğe alınmaz; oluşturulduktan sonra aynı örnek kullanılır. Pencerenin `FindName` köprüsü mevcut ortak arayüz araçlarına aynı çözümlemeyi sağlar.
 
-Olay akışı: **XAML → sayfa olay işleyicisi → WorkspaceActionRouter → WorkspaceContext.HandleAction → ilgili modül**. Eylem adlarında `nameof` kullanılır; yönlendirme çalışma zamanında reflection kullanmaz. Yeni eylem eklerken hem sayfa işleyicisini hem bağlamdaki açık yönlendirmeyi ekleyin. Bilinmeyen eylem sessizce yutulmaz.
+XAML olay işleyicisi, ekranın bağlı olduğu pencere üzerinden ilgili modülün türü belirli metodunu çağırır. `WorkspaceActionRouter.Find` yalnızca pencere bağlamını bulur. Sayfa pencereye eklenmeden önce oluşan XAML başlatma olaylarında bağlam boş döner.
 
 Modüller arası çağrılar `Context.Offers`, `Context.Workspace` gibi açık özelliklerden yapılır. Yeni genel servis bulucu, `dynamic`, pencere sınıfı mirası veya ikinci bir paralel veri listesi eklemeyin. UI doğrulaması sunum modülünde, hesap/veri kuralları Core içinde kalır.
 
 ## Core ve çıktı düzeni
 
-Core altında Catalog, Institution, Calculation, Validation, Documents, Records, Archive ve Session sorumlulukları `Modules` altında; sayı/metin yardımcıları `Shared` altındadır. Kayıt iş akışları `IProcurementRecordStore` sözleşmesini tüketir. Disk uygulaması `StorageService`, arşiv özetleri `ArchiveQueryService` içindedir.
+Core altında Catalog, Institution, Calculation, Validation, Documents, Records, Archive ve Session sorumlulukları `Modules` altında; sayı/metin yardımcıları `Shared` altındadır. Kayıt iş akışları `IProcurementRecordStore` sözleşmesini tüketir. Disk uygulaması `StorageService`, arşiv görünümü `ArchiveQueryService` içindedir. Arşiv ve istatistikler değişen dosyalardan yenilenen salt okunur özetleri paylaşır. Kayıt açma ve ayrıntılı rapor gereken yerlerde tam kayıt okunur. Aktif kopya arşivden daha eskiyse aynı kayıt kimliğine ait güncel revizyon seçilir.
 
 Model ve servislerin mevcut genel C# ad alanları ve JSON alan adları korunmuştur. Böylece dosyaları ilgili modüle taşımak kalıcı kayıt sözleşmesini değiştirmez. Eski kayıt sürümlerini okuyan `SchemaMigrationService`, kurtarma, bütünlük ve güvenli yedek kodları kullanılmayan kod değildir.
 
-PDF şablonları `Features/Documents/Services/OfficialDocumentService.{ApproximateRequest,ApproximateCost,FirmOffer,Approval,MarketResearch,Inspection}.cs` dosyalarındadır. Ortak yazı, hücre, imza ve sayfaya sığdırma düzeni `OfficialDocumentService.Layout.cs`; yazı tipi/punto sabitleri ve belge seçimi `OfficialDocumentService.cs` içindedir. PDF yazıcısı `PdfVectorWriter`, dosya ve kaynak kaydı `SavedDocumentService` sorumluluğundadır. Önizleme ve dışa aktarma aynı belge üreticisini kullanır.
+PDF şablonları `Features/Documents/Services/OfficialDocumentService.{ApproximateRequest,ApproximateCost,FirmOffer,Approval,MarketResearch,Inspection}.cs` dosyalarındadır. Ortak yazı, hücre, imza ve sayfaya sığdırma düzeni `OfficialDocumentService.Layout.cs`; yazı tipi/punto sabitleri ve belge seçimi `OfficialDocumentService.cs` içindedir. PDF yazıcısı `PdfVectorWriter`, dosya ve kaynak kaydı `SavedDocumentService` sorumluluğundadır. Önizleme ve dışa aktarma aynı belge üreticisini kullanır. Canlı önizlemeler belge girdilerini karşılaştırır ve değişen belgeleri ayrı bir STA iş parçacığında çizer. Eski işlem verisiyle üretilen sonuçlar ekrana uygulanmaz.
 
 Ortak WPF stili `Features/Shell/Themes/ApplicationTheme.xaml` dosyasındadır ve `App.xaml` tarafından birleştirilir. Bir karta özel görünüm kendi sayfasında; tüm programı ilgilendiren stil bu sözlükte düzenlenir.
 
