@@ -51,8 +51,10 @@ public partial class App : Application
             }
             catch { }
 
-            var splash = new SplashWindow();
-            splash.Show();
+            var main = new MainWindow();
+            MainWindow = main;
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+            main.Show();
         }
         catch (Exception ex)
         {

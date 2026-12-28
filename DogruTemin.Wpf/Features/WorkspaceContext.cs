@@ -19,7 +19,6 @@ internal sealed partial class WorkspaceContext
     internal ArchiveWorkflow ArchiveWorkflow { get; }
     internal ArchiveQueryService ArchiveQuery { get; }
     internal ApplicationSafetyService SafetyService { get; }
-    internal Action<int, string>? StartupProgress { get; }
     internal IReadOnlyList<FeatureModule> Modules { get; }
     internal Shell.ShellModule Shell { get; }
     internal Workspace.WorkspaceModule Workspace { get; }
@@ -31,11 +30,10 @@ internal sealed partial class WorkspaceContext
     internal Statistics.StatisticsModule Statistics { get; }
     internal Safety.SafetyModule Safety { get; }
 
-    internal WorkspaceContext(Window window, StorageService storage, Action<int, string>? startupProgress = null)
+    internal WorkspaceContext(Window window, StorageService storage)
     {
         Window = window ?? throw new ArgumentNullException(nameof(window));
         Storage = storage ?? throw new ArgumentNullException(nameof(storage));
-        StartupProgress = startupProgress;
         Records = new(storage);
         ArchiveWorkflow = new(storage);
         ArchiveQuery = new(storage);

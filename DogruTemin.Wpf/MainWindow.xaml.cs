@@ -11,17 +11,13 @@ public partial class MainWindow : Window
     internal WorkspaceContext Features { get; }
     internal DogruTemin.Core.Modules.Session.ProcurementSession Session => Features.Session;
 
-    public MainWindow() : this((Action<int, string>? )null)
+    public MainWindow() : this(new StorageService())
     {
     }
 
-    public MainWindow(Action<int, string>? startupProgress) : this(new StorageService(), startupProgress)
+    internal MainWindow(StorageService storage)
     {
-    }
-
-    internal MainWindow(StorageService storage, Action<int, string>? startupProgress = null)
-    {
-        Features = new(this, storage, startupProgress);
+        Features = new(this, storage);
         InitializeComponent();
         UiPolishService.Apply(this);
         Features.Initialize();

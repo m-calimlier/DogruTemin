@@ -27,17 +27,6 @@ using System.Windows.Interop;
 namespace DogruTemin.Wpf.Features.Shell;
 internal sealed partial class ShellModule
 {
-    internal void ReportStartup(int percent, string stage)
-    {
-        try
-        {
-            Context.StartupProgress?.Invoke(percent, stage);
-        }
-        catch
-        {
-        }
-    }
-
     internal void ApplyTaskbarIcon()
     {
         try

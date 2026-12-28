@@ -15,7 +15,6 @@
     <Description>Doğrudan Temin Süreç Yönetim Programı</Description>
   </PropertyGroup>
   <ItemGroup>
-    <Resource Include="Assets\SplashReference.png" />
     <Resource Include="Assets\Logo.png" />
     <Resource Include="Assets\AppIcon.ico" />
     <Resource Include="Assets\AppIcon.Header.png" />
