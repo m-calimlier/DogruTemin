@@ -57,8 +57,8 @@ internal sealed partial class CatalogModule
 
         Context.Session.PreferredWinnerFirmId = string.Empty;
         ReNumberFirms();
-        if ((Context.Shell._currentView is "Firms" or "Offers") && Context.Offers._offerEditingFirm is null)
-            Context.Offers.PrepareOffersView();
+        if ((Context.Navigation.CurrentView is "Firms" or "Offers") && Context.OfferEditor.EditingFirmId is null)
+            Context.OfferEditor.PrepareOffersView();
         Context.Workspace.MarkDirty();
         ClearFirmForm();
         return true;
@@ -135,12 +135,7 @@ internal sealed partial class CatalogModule
             Context.State.Firms[i].No = i + 1;
         View<System.Windows.Controls.DataGrid>("FirmGrid").Items.Refresh();
         View<System.Windows.Controls.ComboBox>("OfferFirmSelector").Items.Refresh();
-        if (Context.Offers._offerEditingFirm is not null && Context.State.Firms.Contains(Context.Offers._offerEditingFirm))
-        {
-            Context.Offers._suppressOfferSelection = true;
-            View<System.Windows.Controls.ComboBox>("OfferFirmSelector").SelectedItem = Context.Offers._offerEditingFirm;
-            Context.Offers._suppressOfferSelection = false;
-        }
+        Context.OfferEditor.RestoreSelection();
     }
 
     internal void ClearFirmForm()

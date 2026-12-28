@@ -11,7 +11,7 @@ using System.Windows.Media;
 namespace DogruTemin.Wpf.Features.Workspace;
 internal sealed partial class WorkspaceModule
 {
-    internal void ApplyDataToUi(ProcurementData data)
+    public void ApplyDataToUi(ProcurementData data)
     {
         ProcurementLimits.EnsureCapacity(data);
         Context.State.Firms.Clear();
@@ -19,11 +19,7 @@ internal sealed partial class WorkspaceModule
         Context.State.InspectionCommission.Clear();
         Context.State.MarketCommission.Clear();
         Context.State.OfferRows.Clear();
-        Context.Offers._offerEditingFirm = null;
-        Context.Session.OfferEditorDirty = false;
-        Context.Offers._suppressOfferSelection = true;
-        View<System.Windows.Controls.ComboBox>("OfferFirmSelector").SelectedItem = null;
-        Context.Offers._suppressOfferSelection = false;
+        Context.OfferEditor.Reset();
         foreach (var p in data.Products.Take(ProcurementLimits.MaxProducts))
             Context.State.Products.Add(new ProductItem { Id = p.Id, No = p.No, Name = p.Name, Specification = p.Specification, Unit = p.Unit, Quantity = p.Quantity });
         foreach (var f in data.Firms.Take(5))
@@ -70,7 +66,7 @@ internal sealed partial class WorkspaceModule
         View<System.Windows.Controls.TextBlock>("ProductCountText").Text = $"{Context.State.Products.Count} / {ProcurementLimits.MaxProducts} ürün";
     }
 
-    internal ProcurementData BuildDataFromUi()
+    public ProcurementData BuildDataFromUi()
     {
         return new ProcurementData
         {
@@ -269,14 +265,14 @@ internal sealed partial class WorkspaceModule
         View<System.Windows.Controls.TextBlock>("HomeStageOutputDetail").Text = $"{preparationText} • {finalText}";
     }
 
-    internal void UpdateHomeActivitySummary()
+    public void UpdateHomeActivitySummary()
     {
         if (View<System.Windows.Controls.TextBlock>("HomeHeroLastSavedText")is null)
             return;
         View<System.Windows.Controls.TextBlock>("HomeHeroLastSavedText").Text = Context.Session.LastSavedAt.HasValue ? Context.Session.LastSavedAt.Value.ToString("dd.MM.yyyy • HH:mm", CultureInfo.InvariantCulture) : "Henüz kaydedilmedi";
     }
 
-    internal void UpdateDerivedState(ProcurementData? supplied = null)
+    public void UpdateDerivedState(ProcurementData? supplied = null)
     {
         if (Context.State.SuppressDirtyTracking && supplied is null)
             return;

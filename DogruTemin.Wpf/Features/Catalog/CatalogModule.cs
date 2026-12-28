@@ -9,6 +9,6 @@ internal sealed partial class CatalogModule : global::DogruTemin.Wpf.Features.Fe
     {
     }
 
-    internal Firm? _editingFirm;
-    internal ProductItem? _editingProduct;
+    private Firm? _editingFirm;
+    private ProductItem? _editingProduct;
 }

@@ -1,4 +1,4 @@
-﻿using DogruTemin.Wpf.Models;
+using DogruTemin.Wpf.Models;
 using FirmOfferCore = DogruTemin.Core.Models.FirmOffer;
 using DogruTemin.Core.Services;
 using System.Globalization;
@@ -10,7 +10,7 @@ using System.Windows.Media;
 namespace DogruTemin.Wpf.Features.Offers;
 internal sealed partial class OffersModule
 {
-    internal void PrepareOffersView()
+    public void PrepareOffersView()
     {
         _suppressOfferEditorEvents = true;
         try
@@ -142,13 +142,13 @@ internal sealed partial class OffersModule
             SetOfferEditorBanner("KALICI KAYIT TAMAMLANMADI", "Teklif değişikliği çalışma alanında duruyor. Kaydı tamamlayın veya değişiklikten vazgeçin.", OfferBannerTone.Warning);
     }
 
-    internal void ShowOfferSaved()
+    public void ShowOfferSaved()
     {
         LoadOfferFirm(_offerEditingFirm);
         SetOfferEditorBanner("TEKLİF TASLAĞA KAYDEDİLDİ", "Teklif, aktif işlem taslağına kaydedildi.", OfferBannerTone.Success);
     }
 
-    internal bool TryCommitOfferGrid()
+    public bool TryCommitOfferGrid()
     {
         var grid = View<DataGrid>("OfferGrid");
         if (grid.CommitEdit(DataGridEditingUnit.Cell, true) && grid.CommitEdit(DataGridEditingUnit.Row, true))
@@ -158,7 +158,7 @@ internal sealed partial class OffersModule
         return false;
     }
 
-    internal bool SaveOfferEditor(bool showErrors)
+    public bool SaveOfferEditor(bool showErrors)
     {
         if (_offerEditingFirm is null)
             return true;

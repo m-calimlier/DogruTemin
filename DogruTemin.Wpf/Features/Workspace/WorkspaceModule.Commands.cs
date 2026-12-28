@@ -26,44 +26,44 @@ using System.Windows.Interop;
 namespace DogruTemin.Wpf.Features.Workspace;
 internal sealed partial class WorkspaceModule
 {
-    internal bool TrySaveOperation(bool archive = false)
+    public bool TrySaveOperation(bool archive = false)
     {
         try
         {
             if (!Context.Institution.TryCommitCommissionEdits())
             {
-                Context.Shell.ShowView("Institution");
+                Context.Navigation.ShowView("Institution");
                 return false;
             }
 
-            if (!Context.Offers.TryCommitOfferGrid())
+            if (!Context.OfferEditor.TryCommitOfferGrid())
             {
-                Context.Shell.ShowView("Offers");
+                Context.Navigation.ShowView("Offers");
                 return false;
             }
 
             var offerChanged = Context.Session.OfferEditorDirty;
-            if (offerChanged && !Context.Offers.SaveOfferEditor(true))
+            if (offerChanged && !Context.OfferEditor.SaveOfferEditor(true))
             {
-                Context.Shell.ShowView("Offers");
+                Context.Navigation.ShowView("Offers");
                 return false;
             }
 
             var productChanged = Context.Session.ProductEditorDirty;
             if (productChanged && !Context.Catalog.TryApplyProductEditor())
             {
-                Context.Shell.ShowView("General");
+                Context.Navigation.ShowView("General");
                 return false;
             }
 
             if (Context.Session.FirmEditorDirty && !Context.Catalog.TryApplyFirmEditor())
             {
-                Context.Shell.ShowView("Firms");
+                Context.Navigation.ShowView("Firms");
                 return false;
             }
 
-            if (productChanged && Context.Offers._offerEditingFirm is not null)
-                Context.Offers.PrepareOffersView();
+            if (productChanged && Context.OfferEditor.EditingFirmId is not null)
+                Context.OfferEditor.PrepareOffersView();
 
             var data = BuildDataFromUi();
             var datesConfirmed = false;
@@ -103,7 +103,7 @@ internal sealed partial class WorkspaceModule
             UpdateDerivedState(savedData);
             SetSavedStatus(savedData.LastSavedAt);
             if (offerChanged)
-                Context.Offers.ShowOfferSaved();
+                Context.OfferEditor.ShowOfferSaved();
             Context.Archive.RefreshArchiveRecords();
             if (!string.IsNullOrWhiteSpace(saveResult.BackupWarning))
             {

@@ -7,6 +7,7 @@ using DogruTemin.Core.Modules.Records;
 using DogruTemin.Core.Modules.Archive;
 using DogruTemin.Wpf.Services;
 using System.Windows;
+using DogruTemin.Wpf.Features.Contracts;
 
 namespace DogruTemin.Wpf.Features;
 internal sealed partial class WorkspaceContext
@@ -21,7 +22,9 @@ internal sealed partial class WorkspaceContext
     internal ApplicationSafetyService SafetyService { get; }
     internal IReadOnlyList<FeatureModule> Modules { get; }
     internal Shell.ShellModule Shell { get; }
-    internal Workspace.WorkspaceModule Workspace { get; }
+    internal IWorkspaceOperations Workspace { get; }
+    internal IWorkspaceNavigation Navigation => Shell;
+    internal IOfferEditor OfferEditor => Offers;
     internal Catalog.CatalogModule Catalog { get; }
     internal Offers.OffersModule Offers { get; }
     internal Documents.DocumentsModule Documents { get; }
@@ -39,7 +42,8 @@ internal sealed partial class WorkspaceContext
         ArchiveQuery = new(storage);
         SafetyService = new(storage);
         Shell = new(this);
-        Workspace = new(this);
+        var workspaceModule = new Workspace.WorkspaceModule(this);
+        Workspace = workspaceModule;
         Catalog = new(this);
         Offers = new(this);
         Documents = new(this);
@@ -50,7 +54,7 @@ internal sealed partial class WorkspaceContext
         Modules = new FeatureModule[]
         {
             Shell,
-            Workspace,
+            workspaceModule,
             Catalog,
             Offers,
             Documents,

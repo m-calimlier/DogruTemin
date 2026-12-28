@@ -2,7 +2,7 @@ using DogruTemin.Core.Modules.Records;
 using System.Text.Json;
 using System.Globalization;
 using System.Text.Json.Serialization;
-using System.IO.Compression;
+using static DogruTemin.Core.Services.ProcurementDataNormalizer;
 using DogruTemin.Core.Models;
 
 namespace DogruTemin.Core.Services;
@@ -567,8 +567,7 @@ public class StorageService : DogruTemin.Core.Modules.Records.IProcurementRecord
 
             var folder = Path.GetDirectoryName(fullDestination);
             if (!string.IsNullOrWhiteSpace(folder)) Directory.CreateDirectory(folder);
-            if (File.Exists(fullDestination)) File.Delete(fullDestination);
-            ZipFile.CreateFromDirectory(DataFolder, fullDestination, CompressionLevel.Optimal, false);
+            ArchiveBackupService.Create(DataFolder, fullDestination);
             return true;
         }
         catch (Exception ex)
@@ -665,9 +664,7 @@ public class StorageService : DogruTemin.Core.Modules.Records.IProcurementRecord
 
     private ProcurementData Deserialize(string json)
     {
-        var data = JsonSerializer.Deserialize<ProcurementData>(json, _json);
-        if (data is null) throw new InvalidDataException("Kayıt dosyası boş.");
-        return SchemaMigrationService.Migrate(data);
+        return StoredDataValidator.ReadRecord(json);
     }
 
     private void PreserveSchemaUpgradeSource(string file)
@@ -737,25 +734,4 @@ public class StorageService : DogruTemin.Core.Modules.Records.IProcurementRecord
         return result;
     }
 
-    private static void Normalize(ProcurementData data)
-    {
-        ProcurementLimits.EnsureCapacity(data);
-        data.SchemaVersion = SchemaMigrationService.CurrentSchemaVersion;
-        if (string.IsNullOrWhiteSpace(data.RecordId)) data.RecordId = Guid.NewGuid().ToString("N");
-        if (data.CreatedAt == default) data.CreatedAt = data.LastSavedAt ?? DateTime.Now;
-        data.Products ??= new(); data.Firms ??= new(); data.InspectionCommission ??= new(); data.MarketCommission ??= new();
-        data.Dates ??= new(); data.Institution ??= new(); data.ApprovalDocument ??= new();
-        for (var i = 0; i < data.Products.Count; i++) { data.Products[i].No = i + 1; if (string.IsNullOrWhiteSpace(data.Products[i].Id)) data.Products[i].Id = Guid.NewGuid().ToString("N"); }
-        for (var i = 0; i < data.Firms.Count; i++)
-        {
-            data.Firms[i].No = i + 1;
-            if (string.IsNullOrWhiteSpace(data.Firms[i].Id)) data.Firms[i].Id = Guid.NewGuid().ToString("N");
-            data.Firms[i].Offers ??= new();
-            if (data.Firms[i].Offers.Any(o =>
-                (o.ApproximateUnitPrice.HasValue && !ProcurementLimits.HasMoneyPrecision(o.ApproximateUnitPrice.Value))
-                || (o.FinalUnitPrice.HasValue && !ProcurementLimits.HasMoneyPrecision(o.FinalUnitPrice.Value))))
-                throw new InvalidDataException("Kayıtta iki ondalıktan fazla birim fiyat var. Fiyatlar yuvarlanmadı; kaynak dosya korunuyor.");
-        }
-        data.Dates.ApprovalNo = TextNormalizer.Hys(data.Dates.ApprovalNo);
-    }
 }

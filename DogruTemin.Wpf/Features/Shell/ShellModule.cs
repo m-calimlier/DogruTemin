@@ -3,13 +3,14 @@ using System.Windows.Interop;
 using System.ComponentModel;
 
 namespace DogruTemin.Wpf.Features.Shell;
-internal sealed partial class ShellModule : global::DogruTemin.Wpf.Features.FeatureModule
+internal sealed partial class ShellModule : global::DogruTemin.Wpf.Features.FeatureModule, Contracts.IWorkspaceNavigation
 {
     internal ShellModule(WorkspaceContext context) : base(context)
     {
     }
 
-    internal string _currentView = "Home";
+    private string _currentView = "Home";
+    public string CurrentView => _currentView;
     internal HwndSource? _windowSource;
     private const int WmGetMinMaxInfo = 0x0024;
     private const uint MonitorDefaultToNearest = 0x00000002;

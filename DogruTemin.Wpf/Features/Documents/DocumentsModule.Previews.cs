@@ -91,16 +91,16 @@ internal sealed partial class DocumentsModule
         if (_previewTimer is null || Context.State.SuppressDirtyTracking || !Context.Window.IsLoaded)
             return;
         _previewTimer.Stop();
-        if (Context.Shell._currentView == "Output" || _previewWindows.Count > 0)
+        if (Context.Navigation.CurrentView == "Output" || _previewWindows.Count > 0)
             _previewTimer.Start();
     }
 
     internal DogruTemin.Core.Models.ProcurementData BuildPreviewData()
     {
         var data = Context.Workspace.BuildDataFromUi();
-        if (Context.Session.OfferEditorDirty && Context.Offers._offerEditingFirm is not null)
+        if (Context.Session.OfferEditorDirty && Context.OfferEditor.EditingFirmId is not null)
         {
-            var firm = data.Firms.FirstOrDefault(f => f.Id == Context.Offers._offerEditingFirm.Id);
+            var firm = data.Firms.FirstOrDefault(f => f.Id == Context.OfferEditor.EditingFirmId);
             if (firm is not null)
             {
                 firm.OfferDate = View<DogruTemin.Wpf.LargeDatePicker>("OfferDatePicker").SelectedDate;
@@ -232,7 +232,7 @@ internal sealed partial class DocumentsModule
         {
             _previewRendering = false;
             if (!_previewClosed && _previewsDirty &&
-                (Context.Shell._currentView == "Output" || _previewWindows.Count > 0))
+                (Context.Navigation.CurrentView == "Output" || _previewWindows.Count > 0))
                 _previewTimer?.Start();
         }
     }

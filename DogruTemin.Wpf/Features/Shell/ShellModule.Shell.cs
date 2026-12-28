@@ -119,7 +119,7 @@ internal sealed partial class ShellModule
         public int bottom;
     }
 
-    internal void ShowView(string view)
+    public void ShowView(string view)
     {
         if (view == "Commission")
             view = "Institution";
@@ -169,8 +169,8 @@ internal sealed partial class ShellModule
     internal void NavFirmsOffers_Click(object sender, RoutedEventArgs e)
     {
         ShowView("Firms");
-        if (Context.Offers._offerEditingFirm is null)
-            Context.Offers.PrepareOffersView();
+        if (Context.OfferEditor.EditingFirmId is null)
+            Context.OfferEditor.PrepareOffersView();
     }
 
     internal void NavApprovalDocument_Click(object sender, RoutedEventArgs e) => ShowView("ApprovalDocument");

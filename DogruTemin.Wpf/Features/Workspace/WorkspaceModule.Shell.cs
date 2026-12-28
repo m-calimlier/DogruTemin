@@ -27,16 +27,14 @@ using System.Windows.Interop;
 namespace DogruTemin.Wpf.Features.Workspace;
 internal sealed partial class WorkspaceModule
 {
-    internal void InitializeBlankState(AppSettings? settings = null)
+    public void InitializeBlankState(AppSettings? settings = null)
     {
         Context.State.Firms.Clear();
         Context.State.Products.Clear();
         Context.State.InspectionCommission.Clear();
         Context.State.MarketCommission.Clear();
         Context.State.OfferRows.Clear();
-        Context.Catalog._editingFirm = null;
-        Context.Catalog._editingProduct = null;
-        Context.Offers._offerEditingFirm = null;
+        Context.OfferEditor.Reset();
         Context.Session.LoadMetadata(new DogruTemin.Core.Models.ProcurementData());
         settings ??= Context.State.Settings;
         for (var i = 1; i <= 3; i++)

@@ -3,7 +3,7 @@ using System.Windows.Media;
 namespace DogruTemin.Wpf.Features.Workspace;
 internal sealed partial class WorkspaceModule
 {
-    internal void MarkDirty()
+    public void MarkDirty()
     {
         if (Context.State.SuppressDirtyTracking)
             return;
@@ -12,7 +12,7 @@ internal sealed partial class WorkspaceModule
         UpdateDerivedState();
     }
 
-    internal void ShowDirtyStatus(string text = "Kaydedilmedi")
+    public void ShowDirtyStatus(string text = "Kaydedilmedi")
     {
         View<System.Windows.Controls.TextBlock>("SaveStatusText").Foreground = new SolidColorBrush(Color.FromRgb(255, 230, 183));
         View<System.Windows.Controls.TextBlock>("SaveStatusText").Text = text;
@@ -25,7 +25,7 @@ internal sealed partial class WorkspaceModule
         View<System.Windows.Controls.TextBlock>("SaveStatusText").Text = "Kayıt başarısız";
     }
 
-    internal void RefreshSaveStatusVisual()
+    public void RefreshSaveStatusVisual()
     {
         if (HasUnsavedWork())
         {
@@ -36,7 +36,7 @@ internal sealed partial class WorkspaceModule
         ShowSavedStatus();
     }
 
-    internal void ShowSavedStatus()
+    public void ShowSavedStatus()
     {
         View<System.Windows.Controls.TextBlock>("SaveStatusText").Foreground = new SolidColorBrush(Color.FromRgb(255, 226, 161));
         View<System.Windows.Controls.TextBlock>("SaveStatusText").Text = Context.Session.LastSavedAt.HasValue ? $"Kaydedildi • {Context.Session.LastSavedAt.Value:HH:mm}" : "Yeni işlem";
@@ -44,19 +44,19 @@ internal sealed partial class WorkspaceModule
         RefreshArchiveEditState();
     }
 
-    internal void SetSavedStatus(DateTime? savedAt = null)
+    public void SetSavedStatus(DateTime? savedAt = null)
     {
         Context.Session.MarkSaved(savedAt ?? DateTime.Now);
         ShowSavedStatus();
     }
 
-    internal void RefreshArchiveEditState()
+    public void RefreshArchiveEditState()
     {
         Context.Documents.RefreshOutputActions();
         if (View<System.Windows.Controls.Border>("ArchiveEditBar")is null)
             return;
         var editing = Context.Session.IsEditingArchiveRecord;
-        View<System.Windows.Controls.Border>("ArchiveEditBar").Visibility = editing && Context.Shell._currentView is not ("Home" or "Archive" or "Statistics" or "AboutSafety" or "Settings") ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        View<System.Windows.Controls.Border>("ArchiveEditBar").Visibility = editing && Context.Navigation.CurrentView is not ("Home" or "Archive" or "Statistics" or "AboutSafety" or "Settings") ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         View<System.Windows.Controls.TextBlock>("ArchiveEditStatusText").Text =
             "Arşiv kaydı düzenleniyor. İşlemi tamamlamak için Çıktılar panelinden kaydedip arşivleyin.";
     }

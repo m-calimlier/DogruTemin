@@ -2,9 +2,7 @@ using DogruTemin.Wpf;
 using DogruTemin.Core.Services;
 using System.IO;
 using System.IO.Compression;
-using System.Reflection;
 using System.Text;
-using System.Text.Json;
 
 namespace DogruTemin.Wpf.Services;
 public sealed class ApplicationSafetyService
@@ -81,8 +79,7 @@ public sealed class ApplicationSafetyService
             checkedJson++;
             try
             {
-                using var stream = File.OpenRead(file);
-                using var _ = JsonDocument.Parse(stream);
+                StoredDataValidator.ValidateFile(file);
             }
             catch (Exception ex)
             {
@@ -123,7 +120,7 @@ public sealed class ApplicationSafetyService
         var safeReason = string.Concat(reason.Where(c => char.IsLetterOrDigit(c) || c == '_' || c == '-'));
         if (string.IsNullOrWhiteSpace(safeReason))
             safeReason = "Manuel";
-        var path = Path.Combine(safetyFolder, $"DogruTemin_{safeReason}_{DateTime.Now:yyyyMMdd_HHmmss}.zip");
+        var path = Path.Combine(safetyFolder, $"DogruTemin_{safeReason}_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid():N}.zip");
         CreateDataBackup(path);
         PruneZipBackups(safetyFolder, 25);
         return path;
@@ -144,7 +141,7 @@ public sealed class ApplicationSafetyService
             ValidateExtractedData(sourceRoot);
             var beforeRestoreFolder = Path.Combine(_storage.BackupFolder, "Geri_Yukleme_Oncesi");
             Directory.CreateDirectory(beforeRestoreFolder);
-            var backupPath = Path.Combine(beforeRestoreFolder, $"DogruTemin_GeriYuklemeOncesi_{DateTime.Now:yyyyMMdd_HHmmss_fff}.zip");
+            var backupPath = Path.Combine(beforeRestoreFolder, $"DogruTemin_GeriYuklemeOncesi_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid():N}.zip");
             CreateDataBackup(backupPath);
             beforeRestore = backupPath;
             PruneZipBackups(beforeRestoreFolder, 20);
@@ -227,7 +224,7 @@ public sealed class ApplicationSafetyService
             var updateFolder = Path.Combine(_storage.BackupFolder, "Güncelleme_Öncesi");
             Directory.CreateDirectory(updateFolder);
             var from = string.IsNullOrWhiteSpace(previousVersion) ? "EskiSurum" : SafeFileToken(previousVersion);
-            backup = Path.Combine(updateFolder, $"DogruTemin_{from}_to_{SafeFileToken(currentVersion)}_{DateTime.Now:yyyyMMdd_HHmmss}.zip");
+            backup = Path.Combine(updateFolder, $"DogruTemin_{from}_to_{SafeFileToken(currentVersion)}_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid():N}.zip");
             CreateDataBackup(backup);
             PruneZipBackups(updateFolder, 15);
         }
@@ -259,13 +256,7 @@ public sealed class ApplicationSafetyService
 
     private void CreateDataBackup(string destinationZip)
     {
-        Directory.CreateDirectory(_storage.DataFolder);
-        var destinationFolder = Path.GetDirectoryName(destinationZip);
-        if (!string.IsNullOrWhiteSpace(destinationFolder))
-            Directory.CreateDirectory(destinationFolder);
-        if (File.Exists(destinationZip))
-            File.Delete(destinationZip);
-        ZipFile.CreateFromDirectory(_storage.DataFolder, destinationZip, CompressionLevel.Optimal, false);
+        ArchiveBackupService.Create(_storage.DataFolder, destinationZip);
     }
 
     private static void ValidateAndExtractBackup(string zipPath, string destination)
@@ -312,8 +303,7 @@ public sealed class ApplicationSafetyService
             throw new InvalidDataException("ZIP içinde DoğruTemin'e ait tanınan veri dosyaları bulunamadı.");
         foreach (var file in jsonFiles)
         {
-            using var stream = File.OpenRead(file);
-            using var _ = JsonDocument.Parse(stream);
+            StoredDataValidator.ValidateFile(file);
         }
     }
 

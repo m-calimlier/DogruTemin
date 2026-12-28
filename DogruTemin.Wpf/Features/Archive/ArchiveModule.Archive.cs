@@ -138,7 +138,7 @@ internal sealed partial class ArchiveModule
     {
         if (Context.Session.RecordId == recordId && Context.Session.IsEditingArchiveRecord)
         {
-            Context.Shell.ShowView("General");
+            Context.Navigation.ShowView("General");
             return;
         }
 
@@ -179,7 +179,7 @@ internal sealed partial class ArchiveModule
         Context.Session.BeginArchiveEdit(data.RecordId);
         Context.Workspace.SetSavedStatus(data.LastSavedAt);
         RefreshArchiveRecords();
-        Context.Shell.ShowView("General");
+        Context.Navigation.ShowView("General");
     }
 
     internal void DeleteArchive_Click(object sender, RoutedEventArgs e)
