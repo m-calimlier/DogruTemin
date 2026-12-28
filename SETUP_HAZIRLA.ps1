@@ -54,7 +54,7 @@ if (-not $isPrerelease -and [string]::IsNullOrWhiteSpace($CertificateThumbprint)
     Fail 'Final Setup için kod imzalama sertifikası zorunludur. Onaylı imzasız sürümler için exe_olustur\EXE_OLUSTUR.bat kullanın.'
 }
 if (-not $isPrerelease -and [string]::IsNullOrWhiteSpace($CertificateThumbprint) -and $AllowUnsignedFinal) {
-    if ($version -notin @('4.3.0', '4.4.0', '4.4.1', '4.5.0', '4.6.0', '4.6.1')) { Fail 'Bu sürüm için imzasız final dağıtım onayı bulunmuyor. CODE_SIGNING.md dosyasına bakın.' }
+    if ($version -notin @('4.3.0', '4.4.0', '4.4.1', '4.5.0', '4.6.0', '4.6.1', '4.6.2')) { Fail 'Bu sürüm için imzasız final dağıtım onayı bulunmuyor. CODE_SIGNING.md dosyasına bakın.' }
     Write-Host 'UYARI: Onaylanmış final dağıtımı kod imzası olmadan üretilecek. Windows SmartScreen bilinmeyen yayıncı uyarısı gösterebilir.' -ForegroundColor Yellow
 }
 
