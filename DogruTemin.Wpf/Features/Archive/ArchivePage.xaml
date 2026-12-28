@@ -22,7 +22,7 @@
     </Grid>
     <Border Grid.Row="1" Style="{StaticResource WorkspaceNote}" Padding="14,10" Margin="0,0,0,14">
       <StackPanel>
-        <TextBlock Text="Her satır tek güncel işlemdir. Düzenle simgesiyle açın; değişiklik yaptıktan sonra Değişiklikleri Kaydet düğmesini kullanın. Klasör simgesi kayıtla eşleşen belgeleri açar. Değişen işlemin belgelerini yeniden üretin." Foreground="{StaticResource PremiumMutedTextBrush}" FontSize="13" TextWrapping="Wrap"/>
+        <TextBlock Text="Düzenle simgesiyle işlemi açın. Değişiklikleri tamamladığınızda Çıktılar panelinden kaydedip arşivleyin. Klasör simgesi işlemin PDF klasörünü açar." Foreground="{StaticResource PremiumMutedTextBrush}" FontSize="13" TextWrapping="Wrap"/>
         <TextBlock x:Name="ArchiveWarningsText" Visibility="Collapsed" Foreground="#9D2933" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"/>
       </StackPanel>
     </Border>

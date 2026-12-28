@@ -19,7 +19,6 @@
             <ColumnDefinition x:Name="HeaderVersionColumn" Width="100"/>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition x:Name="HeaderStatusColumn" Width="180"/>
-            <ColumnDefinition Width="134"/>
             <ColumnDefinition Width="144"/>
           </Grid.ColumnDefinitions>
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -49,10 +48,7 @@
                          Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
             </StackPanel>
           </Border>
-          <Button x:Name="NewOperationButton" Grid.Column="4" Style="{StaticResource WorkspaceAction}" Margin="0,0,12,0"
-                  Content="+ Yeni Kayıt" AutomationProperties.Name="Yeni Kayıt" VerticalAlignment="Center"
-                  ToolTip="Yeni doğrudan temin kaydı aç (Ctrl+N)" Click="NewOperation_Click"/>
-          <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
+          <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
             <Button Style="{StaticResource HeaderWindowButton}" ToolTip="Küçült" AutomationProperties.Name="Küçült" Click="Minimize_Click">
               <Path Style="{StaticResource HeaderCaptionGlyph}" Data="M1,6 H11"/>
             </Button>
@@ -188,14 +184,7 @@
               <!-- FİRMALAR -->
               <offers:FirmsOffersPage Grid.Row="1" x:Name="FirmsOffersPageHost"/>
               <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Name="ArchiveEditBar" Visibility="Collapsed" Grid.Row="0" Style="{StaticResource WorkspaceNote}" Padding="12" Margin="0,0,0,12">
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition/>
-                    <ColumnDefinition Width="245"/>
-                  </Grid.ColumnDefinitions>
-                  <TextBlock x:Name="ArchiveEditStatusText" Foreground="{StaticResource PremiumMutedTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                  <Button x:Name="ArchiveChangesSaveButton" Grid.Column="1" Content="DEĞİŞİKLİKLERİ KAYDET" Style="{StaticResource WorkspaceAction}" IsEnabled="False" Height="40" Click="Save_Click"/>
-                </Grid>
+                <TextBlock x:Name="ArchiveEditStatusText" Foreground="{StaticResource PremiumMutedTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
               </Border>
             </Grid>
           </ScrollViewer>

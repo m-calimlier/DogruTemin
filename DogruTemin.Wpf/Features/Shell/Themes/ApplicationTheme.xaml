@@ -820,6 +820,14 @@
     <Setter Property="FontSize" Value="14"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
   </Style>
+  <Style x:Key="EntryCardAction" TargetType="Button" BasedOn="{StaticResource WorkspaceAction}">
+    <Setter Property="MinWidth" Value="150"/>
+    <Setter Property="Height" Value="40"/>
+    <Setter Property="HorizontalAlignment" Value="Right"/>
+    <Setter Property="VerticalAlignment" Value="Bottom"/>
+    <Setter Property="Padding" Value="14,6"/>
+    <Setter Property="FontSize" Value="13"/>
+  </Style>
   <Style x:Key="WorkspaceNote" TargetType="Border" BasedOn="{StaticResource InsetCardWell}">
     <Setter Property="Padding" Value="12,9"/>
   </Style>

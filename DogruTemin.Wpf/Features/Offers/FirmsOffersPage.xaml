@@ -15,12 +15,9 @@
             <RowDefinition Height="Auto" SharedSizeGroup="FirmOfferRow0"/>
             <RowDefinition Height="Auto" SharedSizeGroup="FirmOfferRow1"/>
             <RowDefinition Height="Auto" SharedSizeGroup="FirmOfferRow2"/>
+            <RowDefinition Height="Auto" SharedSizeGroup="FirmOfferRow3"/>
           </Grid.RowDefinitions>
           <Grid Grid.Row="0" Margin="0,0,0,8">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*"/>
-              <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center">
               <DockPanel>
                 <Border DockPanel.Dock="Left" Style="{StaticResource InsetCardPlate}" Width="30" Height="30" Margin="0,0,8,0">
@@ -29,9 +26,6 @@
                 <TextBlock Text="FİRMA BİLGİLERİ" Style="{StaticResource SectionTitle}"/>
               </DockPanel>
               <TextBlock Text="Firma kartı ve kayıt listesi" Style="{StaticResource SectionSubtitle}" Margin="0,2,0,0"/>
-            </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-              <Button x:Name="FirmActionButton" Style="{StaticResource WorkspaceAction}" Content="EKLE" Width="82" Height="36" Padding="10,5" FontSize="12.5" Margin="0,0,6,0" Click="AddOrUpdateFirm_Click"/>
             </StackPanel>
           </Grid>
           <HeaderedContentControl Grid.Row="1" Header="FİRMA KAYDI" Tag="{StaticResource InsetTeacherIcon}" Style="{StaticResource InsetFormCard}" Margin="0,0,0,9">
@@ -101,6 +95,8 @@
               </DataGrid.Columns>
             </DataGrid>
           </Border>
+          <Button x:Name="FirmActionButton" Grid.Row="3" Style="{StaticResource EntryCardAction}"
+                  Content="EKLE" Margin="0,10,0,0" Click="AddOrUpdateFirm_Click"/>
         </Grid>
         <Border Grid.Column="1" Width="1" Background="{StaticResource AtlasLineBrush}" HorizontalAlignment="Center" Margin="0,2,0,2" CornerRadius="1.5"/>
         <Grid x:Name="OffersView" Grid.Column="2" VerticalAlignment="Stretch">
@@ -108,7 +104,7 @@
             <RowDefinition Height="Auto" SharedSizeGroup="FirmOfferRow0"/>
             <RowDefinition Height="Auto" SharedSizeGroup="FirmOfferRow1"/>
             <RowDefinition Height="Auto" SharedSizeGroup="FirmOfferRow2"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto" SharedSizeGroup="FirmOfferRow3"/>
           </Grid.RowDefinitions>
           <Grid Grid.Row="0" Margin="0,0,0,8">
             <StackPanel>
@@ -236,7 +232,7 @@
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="20"/>
-              <ColumnDefinition Width="170"/>
+              <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <Border x:Name="OfferEditorStatusBanner" Grid.Column="0" Background="#EAF3FF" BorderBrush="#BDD5F2" BorderThickness="1.5" CornerRadius="9" Padding="10,7">
               <Grid>
@@ -253,7 +249,8 @@
                 </StackPanel>
               </Grid>
             </Border>
-            <Button x:Name="OfferSaveButton" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" Style="{StaticResource ModernButton}" Content="TEKLİFİ KAYDET" Height="42" FontSize="13" Click="SaveOffer_Click"/>
+            <Button x:Name="OfferSaveButton" Grid.Column="2" Style="{StaticResource EntryCardAction}"
+                    Content="TEKLİFİ KAYDET" Click="SaveOffer_Click"/>
           </Grid>
         </Grid>
       </Grid>

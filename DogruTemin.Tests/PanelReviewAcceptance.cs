@@ -33,7 +33,22 @@ internal static class PanelReviewAcceptance
             }
             Assert.Equal(1, ((FrameworkElement)window.FindName("WorkspaceLayout")).LayoutTransform.Value.M11);
             if (view == "Firms")
+            {
                 Assert.Equal(window.ActualWidth < 1250 ? 2 : 0, Grid.GetRow((FrameworkElement)window.FindName("OffersView")));
+                AssertActionBelow(window, "FirmActionButton", "FirmGrid");
+                AssertActionBelow(window, "OfferSaveButton", "OfferGrid");
+                if (window.ActualWidth >= 1250)
+                {
+                    var firm = Assert.IsType<Button>(window.FindName("FirmActionButton"));
+                    var offer = Assert.IsType<Button>(window.FindName("OfferSaveButton"));
+                    Assert.InRange(Math.Abs(firm.TranslatePoint(new Point(), window).Y -
+                                            offer.TranslatePoint(new Point(), window).Y), 0, 1);
+                }
+            }
+            if (view == "General")
+                AssertActionBelow(window, "ProductActionButton", "ProductUnitBox");
+            if (view == "Output")
+                AssertActionBelow(window, "ArchiveOperationButton", "DocumentsDatesView");
             if (window.ActualWidth >= 1250 && window.ActualHeight >= 740)
             {
                 var navigation = (ScrollViewer)window.FindName("NavigationScroll");
@@ -69,5 +84,16 @@ internal static class PanelReviewAcceptance
         }
         if (!string.IsNullOrWhiteSpace(folder)) File.WriteAllLines(Path.Combine(folder, "button-clipping.txt"), findings.Distinct());
         Assert.Empty(findings);
+    }
+
+    private static void AssertActionBelow(MainWindow window, string actionName, string fieldName)
+    {
+        var action = Assert.IsType<Button>(window.FindName(actionName));
+        var field = Assert.IsAssignableFrom<FrameworkElement>(window.FindName(fieldName));
+        var actionTop = action.TranslatePoint(new Point(), window).Y;
+        var fieldBottom = field.TranslatePoint(new Point(0, field.ActualHeight), window).Y;
+        Assert.True(actionTop >= fieldBottom, $"{actionName} üstte kaldı: {actionTop} / {fieldBottom}.");
+        Assert.Equal(HorizontalAlignment.Right, action.HorizontalAlignment);
+        Assert.Equal(40d, action.ActualHeight);
     }
 }

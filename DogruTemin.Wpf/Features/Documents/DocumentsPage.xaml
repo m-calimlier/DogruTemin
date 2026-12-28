@@ -1,18 +1,17 @@
 <?xml version='1.0' encoding='utf-8'?>
 <UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:DogruTemin.Wpf" xmlns:models="clr-namespace:DogruTemin.Wpf.Models" xmlns:shell="clr-namespace:DogruTemin.Wpf.Features.Shell" x:Class="DogruTemin.Wpf.Features.Documents.DocumentsPage">
-  <ScrollViewer x:Name="DocumentsDatesView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <DockPanel>
+    <DockPanel x:Name="OutputArchiveBar" DockPanel.Dock="Bottom" Visibility="Collapsed" Margin="0,8,8,0" LastChildFill="False">
+      <Button x:Name="ArchiveOperationButton" DockPanel.Dock="Right" Content="Tüm Değişiklikleri Kaydet ve Arşivle"
+              Style="{StaticResource EntryCardAction}" Margin="12,0,0,0" IsEnabled="False"
+              ToolTip="İşlemi arşive kaydet ve yeni işlem için formları temizle" Click="ArchiveOperation_Click"/>
+    </DockPanel>
+    <ScrollViewer x:Name="DocumentsDatesView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="0,0,8,8">
       <TextBlock Text="TARİHLER" Style="{StaticResource PageTitle}" x:Name="DocumentsDatesPageTitle"/>
       <TextBlock Text="Belge tarihleri ve çıktılar tek sayfada yönetilir." Style="{StaticResource PageSubtitle}" Margin="2,0,0,6" x:Name="DocumentsDatesPageSubtitle"/>
       <StackPanel x:Name="DatesView">
-        <Grid Margin="2,0,0,5">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition/>
-            <ColumnDefinition Width="Auto"/>
-          </Grid.ColumnDefinitions>
-          <TextBlock Text="BELGE TARİHLERİ" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
-          <Button Grid.Column="1" Style="{StaticResource ModernButton}" Content="TARİHLERİ KAYDET" Padding="14,7" Click="SaveDates_Click"/>
-        </Grid>
+        <TextBlock Text="BELGE TARİHLERİ" Style="{StaticResource SectionTitle}" Margin="2,0,0,5"/>
         <Border Background="#FFF4D6" BorderBrush="#D7A21B" BorderThickness="1.5" CornerRadius="6" Padding="12,8" Margin="0,0,0,8">
           <TextBlock x:Name="ApprovalDateReferenceText" Text="Onay Belgesi tarihi: Henüz girilmedi" Foreground="#163B5C" FontSize="15" FontWeight="SemiBold"/>
         </Border>
@@ -119,5 +118,6 @@
         </HeaderedContentControl>
       </Grid>
     </StackPanel>
-  </ScrollViewer>
+    </ScrollViewer>
+  </DockPanel>
 </UserControl>

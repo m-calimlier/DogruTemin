@@ -1,5 +1,4 @@
 using ProcurementData = DogruTemin.Core.Models.ProcurementData;
-using ValidationSeverity = DogruTemin.Core.Models.ValidationSeverity;
 using OutputDocumentType = DogruTemin.Core.Models.OutputDocumentType;
 using DogruTemin.Core.Services;
 using DogruTemin.Wpf.Models;
@@ -50,19 +49,6 @@ internal sealed partial class DocumentsModule
         View<System.Windows.Controls.TextBlock>("ApprovalDateReferenceText").Text = View<DogruTemin.Wpf.LargeDatePicker>("ApprovalDocumentDatePicker").SelectedDate is DateTime date ? $"Onay Belgesi tarihi: {date:dd.MM.yyyy}" : "Onay Belgesi tarihi: Henüz girilmedi";
     }
 
-    internal static IReadOnlyList<DogruTemin.Core.Models.ValidationIssue> GetDateSaveBlockingIssues(DogruTemin.Core.Models.ProcessDates dates) => DateValidationService.RequiredSequenceIssues(dates, ValidationSeverity.Critical);
-    internal void SaveDates_Click(object sender, RoutedEventArgs e)
-    {
-        var issues = GetDateSaveBlockingIssues(Context.Workspace.BuildDataFromUi().Dates);
-        if (issues.Count > 0)
-        {
-            MessageBox.Show(string.Join(Environment.NewLine, issues.Select(issue => issue.Message)), "DoğruTemin - Tarih Sıralaması", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        Context.Workspace.Save_Click(sender, e);
-    }
-
     internal void AutoBackup_Changed(object sender, RoutedEventArgs e)
     {
         if (!Context.State.SuppressDirtyTracking)
@@ -79,19 +65,48 @@ internal sealed partial class DocumentsModule
     }
 
     private ProcurementData? _preparedExportData;
+
+    internal void ArchiveOperation_Click(object sender, RoutedEventArgs e)
+    {
+        if (Context.Workspace.TryArchiveOperation())
+            new ArchiveCompletedWindow { Owner = Context.Window }.ShowDialog();
+    }
+
+    internal void RefreshOutputActions()
+    {
+        if (View<Button>("ArchiveOperationButton") is not { } archiveButton)
+            return;
+        archiveButton.IsEnabled = Context.Workspace.HasActiveOperation;
+    }
+
+    internal void ResetAfterArchiving()
+    {
+        _preparedExportData = null;
+        _lastDateSequenceWarning = string.Empty;
+        ClearExportStatus();
+        foreach (var popup in _previewWindows.Values.ToArray())
+            popup.Close();
+        InvalidateDocumentPreviews();
+    }
+
+    internal void ClearExportStatus()
+    {
+        View<TextBlock>("PreparationExportStatusText").Text = string.Empty;
+        View<TextBlock>("FinalExportStatusText").Text = string.Empty;
+    }
+
     internal FixedDocument? BuildOfficialDocumentForExport(IReadOnlyCollection<OutputDocumentType> types, string actionName)
     {
         _preparedExportData = null;
-        if (Context.Workspace.HasUnsavedWork() || string.IsNullOrWhiteSpace(Context.Session.RecordId))
+        if (!Context.Workspace.HasActiveOperation)
         {
-            if (Context.Session.OfferEditorDirty && !Context.Offers.SaveOfferEditor(true))
-                return null;
-            Context.Workspace.Save_Click(Context.Window, new RoutedEventArgs());
-            if (Context.Workspace.HasUnsavedWork() || string.IsNullOrWhiteSpace(Context.Session.RecordId))
-                return null;
+            MessageBox.Show(Context.Window, "PDF oluşturmak için önce işlem bilgilerini giriniz.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Information);
+            return null;
         }
 
-        var data = Context.Storage.LoadRecord(Context.Session.RecordId, out var warning) ?? throw new InvalidOperationException(warning);
+        if (!Context.Workspace.TrySaveOperation())
+            return null;
+        var data = Context.Storage.LoadDraftOutputSource(Context.Session.RecordId);
         var result = DocumentWorkflow.Prepare(data, types, DocumentPreparationMode.Export);
         if (result.Status == DocumentPreparationStatus.Blocked)
         {
@@ -117,10 +132,9 @@ internal sealed partial class DocumentsModule
                 return null;
             Context.Session.PreferredWinnerFirmId = chooser.SelectedFirmId;
             Context.Workspace.MarkDirty();
-            Context.Workspace.Save_Click(Context.Window, new RoutedEventArgs());
-            if (Context.Workspace.HasUnsavedWork())
+            if (!Context.Workspace.TrySaveOperation())
                 return null;
-            data = Context.Storage.LoadRecord(Context.Session.RecordId, out warning) ?? throw new InvalidOperationException(warning);
+            data = Context.Storage.LoadDraftOutputSource(Context.Session.RecordId);
             result = DocumentWorkflow.Prepare(data, types, DocumentPreparationMode.Export, advisoriesConfirmed: true);
         }
 
@@ -153,7 +167,7 @@ internal sealed partial class DocumentsModule
             if (BuildOfficialDocumentForExport(types, "PDF kaydetme")is null)
                 return;
             var data = _preparedExportData ?? throw new InvalidOperationException("Kayıtlı belge kaynağı bulunamadı.");
-            var folder = new SavedDocumentService(Context.Storage).ExportSeparate(data, types);
+            var folder = new SavedDocumentService(Context.Storage).ExportSeparate(data, types, activeDraft: true);
             Context.Session.LastOutput = data.LastOutput;
             var status = preparation ? View<System.Windows.Controls.TextBlock>("PreparationExportStatusText") : View<System.Windows.Controls.TextBlock>("FinalExportStatusText");
             status.Text = $"{types.Count} ayrı PDF oluşturuldu • {DateTime.Now:dd.MM.yyyy HH:mm}";

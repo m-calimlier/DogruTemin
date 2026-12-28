@@ -39,7 +39,7 @@ internal sealed partial class WorkspaceModule
     internal void ShowSavedStatus()
     {
         View<System.Windows.Controls.TextBlock>("SaveStatusText").Foreground = new SolidColorBrush(Color.FromRgb(255, 226, 161));
-        View<System.Windows.Controls.TextBlock>("SaveStatusText").Text = Context.Session.LastSavedAt.HasValue ? $"Kaydedildi • {Context.Session.LastSavedAt.Value:HH:mm}" : "Kaydedildi";
+        View<System.Windows.Controls.TextBlock>("SaveStatusText").Text = Context.Session.LastSavedAt.HasValue ? $"Kaydedildi • {Context.Session.LastSavedAt.Value:HH:mm}" : "Yeni işlem";
         UpdateHomeActivitySummary();
         RefreshArchiveEditState();
     }
@@ -52,11 +52,12 @@ internal sealed partial class WorkspaceModule
 
     internal void RefreshArchiveEditState()
     {
+        Context.Documents.RefreshOutputActions();
         if (View<System.Windows.Controls.Border>("ArchiveEditBar")is null)
             return;
         var editing = Context.Session.IsEditingArchiveRecord;
         View<System.Windows.Controls.Border>("ArchiveEditBar").Visibility = editing && Context.Shell._currentView is not ("Home" or "Archive" or "Statistics" or "AboutSafety" or "Settings") ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-        View<System.Windows.Controls.Button>("ArchiveChangesSaveButton").IsEnabled = editing && HasUnsavedWork();
-        View<System.Windows.Controls.TextBlock>("ArchiveEditStatusText").Text = HasUnsavedWork() ? "Arşiv kaydı düzenleniyor • Kaydedilmemiş değişiklikler var." : "Arşiv kaydı açıldı • Değişiklik yaptığınızda kaydedebilirsiniz.";
+        View<System.Windows.Controls.TextBlock>("ArchiveEditStatusText").Text =
+            "Arşiv kaydı düzenleniyor. İşlemi tamamlamak için Çıktılar panelinden kaydedip arşivleyin.";
     }
 }

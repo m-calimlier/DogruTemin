@@ -53,7 +53,8 @@ public sealed class OfferNavigationTests
                 VerifyLiveDocumentPreviews(window);
                 VerifyArchiveEditAndMonthlyDistribution(window, storage);
                 VerifyPageActionsReachTheirOwningModules(window);
-                VerifyNewOperationUsesSavedCommissions(window, storage);
+                VerifyArchiveResetsToSavedDefaults(window, storage);
+                VerifyFinalArchiveIncludesPendingPanelEdits(window, storage);
             }
             catch (Exception ex)
             {
@@ -85,9 +86,117 @@ public sealed class OfferNavigationTests
         }
     }
 
-    private static void VerifyNewOperationUsesSavedCommissions(MainWindow window, StorageService storage)
+    private static void ClickArchive(MainWindow window)
+    {
+        WorkspaceTestDriver.Invoke(window, "ShowView", new object[] { "Output" });
+        var button = Assert.IsType<Button>(window.FindName("ArchiveOperationButton"));
+        Assert.True(button.IsEnabled);
+        var dialogVerified = false;
+        Exception? dialogFailure = null;
+        var inspectDialog = window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(() =>
+        {
+            var dialog = window.OwnedWindows.OfType<ArchiveCompletedWindow>().SingleOrDefault();
+            try
+            {
+                Assert.NotNull(dialog);
+                Assert.Equal(WindowStyle.None, dialog.WindowStyle);
+                Assert.Contains(UiTree.Descendants<TextBlock>(dialog).SelectMany(text => text.Inlines.OfType<System.Windows.Documents.Run>()),
+                    run => run.Text == "İşlem Arşivi");
+                var confirm = Assert.IsType<Button>(dialog.FindName("ConfirmButton"));
+                Assert.Equal("Tamam", confirm.Content);
+                Assert.True(confirm.IsDefault);
+                if (Environment.GetEnvironmentVariable("DOGRU_TEMIN_PANEL_AUDIT") is { Length: > 0 } folder)
+                {
+                    var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)dialog.ActualWidth,
+                        (int)dialog.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                    bitmap.Render(dialog);
+                    var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                    encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+                    using var stream = File.Create(Path.Combine(folder, "ArchiveCompleted.png"));
+                    encoder.Save(stream);
+                }
+                confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.False(dialog.IsVisible);
+                dialogVerified = true;
+            }
+            catch (Exception ex)
+            {
+                dialogFailure = ex;
+                if (dialog?.IsVisible == true)
+                    dialog.Close();
+            }
+        }));
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        inspectDialog.Abort();
+        if (dialogFailure is not null)
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(dialogFailure).Throw();
+        Assert.True(dialogVerified);
+        Assert.False(button.IsEnabled);
+        Assert.Null(window.FindName("EditArchivedOperationButton"));
+    }
+
+    private static void VerifyFinalArchiveIncludesPendingPanelEdits(MainWindow window, StorageService storage)
+    {
+        void Invoke(string name, params object[] args) => WorkspaceTestDriver.Invoke(window, name, args);
+        TextBox Box(string name) => Assert.IsType<TextBox>(window.FindName(name));
+        Box("JobTitleBox").Text = "Ortak işlem kaydı";
+        Box("ProductNameBox").Text = "Kâğıt";
+        Invoke("NavFirmsOffers_Click", window, new RoutedEventArgs());
+        Box("FirmNameBox").Text = "Telefon Deneme Firması";
+        Box("PhoneBox").Text = "(312) 123-45-67";
+        Invoke("ShowView", "Dates");
+        var delivery = new DateTime(2026, 8, 21);
+        Assert.IsType<LargeDatePicker>(window.FindName("DeliveryDatePicker")).SelectedDate = delivery;
+        var archivedCount = storage.ListRecords().Count;
+        ClickArchive(window);
+        Assert.False(window.Session.HasUnsavedWork);
+        Assert.Empty(window.Session.RecordId);
+        Assert.Null(storage.Load(out _));
+        Assert.Empty(Box("JobTitleBox").Text);
+        Assert.Empty(Box("FirmNameBox").Text);
+        Assert.Null(Assert.IsType<LargeDatePicker>(window.FindName("DeliveryDatePicker")).SelectedDate);
+        var saved = storage.ListRecords().Single(item => item.JobTitle == "Ortak işlem kaydı");
+        Assert.Equal(archivedCount + 1, storage.ListRecords().Count);
+        Assert.Equal("Kâğıt", Assert.Single(saved.Products).Name);
+        Assert.Equal("03121234567", Assert.Single(saved.Firms).Phone);
+        Assert.Equal(delivery, saved.Dates.DeliveryDate);
+
+        saved.Firms[0].Phone = "0003121234567";
+        storage.Save(saved, false);
+        for (var pass = 0; pass < 2; pass++)
+        {
+            Invoke("ShowView", "Archive");
+            var record = window.ArchiveRecords.Single(row => row.RecordId == saved.RecordId);
+            Invoke("ArchiveRowEdit_Click", new Button { DataContext = record }, new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(saved.RecordId, window.Session.RecordId);
+            Invoke("NavFirmsOffers_Click", window, new RoutedEventArgs());
+            Invoke("BeginEditFirm", Assert.Single(window.Firms));
+            Assert.Equal("3121234567", Box("PhoneBox").Text);
+            Box("ContactNameBox").Text = $"Yetkili {pass}";
+            Box("OfferTaxOfficeBox").Text = $"Vergi Dairesi {pass}";
+            Assert.Single(window.OfferRows).FinalPrice = "19,53";
+            ClickArchive(window);
+            Assert.False(window.Session.HasUnsavedWork);
+            var edited = Assert.Single(storage.LoadRecord(saved.RecordId, out _)!.Firms);
+            Assert.Equal("03121234567", edited.Phone);
+            Assert.Equal($"Yetkili {pass}", edited.ContactName);
+            Assert.Equal($"Vergi Dairesi {pass}", edited.TaxOffice);
+            Assert.Equal(19.53m, Assert.Single(edited.Offers).FinalUnitPrice);
+            Assert.Equal(archivedCount + 1, storage.ListRecords().Count);
+        }
+    }
+
+    private static void VerifyArchiveResetsToSavedDefaults(MainWindow window, StorageService storage)
     {
         var state = window.Features.State;
+        TextBox Box(string name) => Assert.IsType<TextBox>(window.FindName(name));
+        Box("InstitutionTopAuthorityBox").Text = "Kayıtlı Üst Kurum";
+        Box("InstitutionFullNameBox").Text = "Kayıtlı Kurum";
+        Box("InstitutionProvinceBox").Text = "Ankara";
+        Box("InstitutionPhoneBox").Text = "03121234567";
+        Box("InstitutionEmailBox").Text = "kurum@example.org";
+        Box("AuthorizedNameBox").Text = "Kayıtlı Yetkili";
+        Box("ApprovalSubmittedByNameBox").Text = "Kayıtlı Hazırlayan";
         if (state.InspectionCommission.Count == 0)
             state.InspectionCommission.Add(new DogruTemin.Wpf.Models.CommissionMember { No = 1 });
         if (state.MarketCommission.Count == 0)
@@ -96,20 +205,29 @@ public sealed class OfferNavigationTests
         state.MarketCommission[0].Name = "Piyasa Üyesi";
         WorkspaceTestDriver.Invoke(window, "SaveApplicationSettings_Click", new object[] { window, new RoutedEventArgs() });
         Assert.Equal("Piyasa Üyesi", storage.LoadSettings().DefaultMarketCommission[0].Name);
+        Assert.Equal("Kayıtlı Kurum", storage.LoadSettings().Institution.FullName);
 
-        window.Session.LoadMetadata(new DogruTemin.Core.Models.ProcurementData());
         var archivedCount = storage.ListRecords().Count;
-        var button = Assert.IsType<Button>(window.FindName("NewOperationButton"));
-        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Box("JobTitleBox").Text = "Varsayılan komisyon denemesi";
+        Box("InstitutionFullNameBox").Text = "Bu işleme özel kurum";
+        state.MarketCommission[0].Name = "Bu işleme özel üye";
+        ClickArchive(window);
 
         Assert.Empty(window.Products);
         Assert.Empty(window.Firms);
         Assert.Null(window.Session.LastOutput);
-        Assert.Equal(archivedCount, storage.ListRecords().Count);
+        Assert.Equal(archivedCount + 1, storage.ListRecords().Count);
         Assert.Equal("Muayene Üyesi", state.InspectionCommission[0].Name);
         Assert.Equal("Piyasa Üyesi", state.MarketCommission[0].Name);
-        state.MarketCommission[0].Name = "Bu işleme özel üye";
-        Assert.Equal("Piyasa Üyesi", state.Settings.DefaultMarketCommission[0].Name);
+        Assert.Equal("Kayıtlı Üst Kurum", Box("InstitutionTopAuthorityBox").Text);
+        Assert.Equal("Kayıtlı Kurum", Box("InstitutionFullNameBox").Text);
+        Assert.Equal("Ankara", Box("InstitutionProvinceBox").Text);
+        Assert.Equal("03121234567", Box("InstitutionPhoneBox").Text);
+        Assert.Equal("kurum@example.org", Box("InstitutionEmailBox").Text);
+        Assert.Equal("Kayıtlı Yetkili", Box("AuthorizedNameBox").Text);
+        Assert.Equal("Kayıtlı Hazırlayan", Box("ApprovalSubmittedByNameBox").Text);
+        Assert.Equal("Kayıtlı Kurum", storage.LoadSettings().Institution.FullName);
+        Assert.Equal("Bu işleme özel kurum", storage.ListRecords().Single(item => item.JobTitle == "Varsayılan komisyon denemesi").Institution.FullName);
     }
 
     private static void VerifyPageActionsReachTheirOwningModules(MainWindow window)
@@ -221,15 +339,13 @@ public sealed class OfferNavigationTests
         Invoke("RefreshArchiveRecords");
         var record = Assert.Single(window.ArchiveRecords);
         Invoke("ArchiveRowEdit_Click", new Button { DataContext = record }, new RoutedEventArgs(Button.ClickEvent));
-        var save = (Button)window.FindName("ArchiveChangesSaveButton");
-        Assert.False(save.IsEnabled);
         var job = (TextBox)window.FindName("JobTitleBox");
         job.Text += " • Arşiv düzenleme testi";
-        Assert.True(save.IsEnabled);
-        Invoke("Save_Click", window, new RoutedEventArgs());
-        Assert.False(save.IsEnabled);
-        Assert.Equal(job.Text, storage.LoadRecord(record.RecordId, out _)!.JobTitle);
-        Assert.Equal(job.Text, Assert.Single(window.ArchiveRecords).JobTitle);
+        var editedTitle = job.Text;
+        ClickArchive(window);
+        Assert.Empty(job.Text);
+        Assert.Equal(editedTitle, storage.LoadRecord(record.RecordId, out _)!.JobTitle);
+        Assert.Equal(editedTitle, Assert.Single(window.ArchiveRecords).JobTitle);
         Invoke("ShowView", "Archive");
         var grid = (DataGrid)window.FindName("ArchiveGrid");
         grid.SelectedIndex = 0;
@@ -264,19 +380,21 @@ public sealed class OfferNavigationTests
         storage.Save(data);
         window.Features.State.SuppressDirtyTracking = true;
         Invoke("ApplyDataToUi", data);
+        window.Session.BeginArchiveEdit(data.RecordId);
         window.Features.State.SuppressDirtyTracking = false;
         Invoke("SetSavedStatus", data.LastSavedAt!);
         Invoke("NavFirmsOffers_Click", window, new RoutedEventArgs());
         Assert.Equal(10, window.OfferRows.Count);
         Assert.Equal("10 / 10 ürün", ((TextBlock)window.FindName("ProductCountText")).Text);
         Assert.Equal("19,53", window.OfferRows[0].FinalPrice);
-        window.OfferRows[0].FinalPrice = "19,5300";
+        window.OfferRows[0].FinalPrice = "20,5300";
         Invoke("SaveOffer_Click", window, new RoutedEventArgs());
         Assert.Equal(19.53m, storage.LoadRecord(data.RecordId, out _)!.Firms[0].Offers[0].FinalUnitPrice);
-        Assert.Equal("19,53", window.OfferRows[0].FinalPrice);
+        Assert.Equal(20.53m, storage.Load(out _)!.Firms[0].Offers[0].FinalUnitPrice);
+        Assert.Equal("20,53", window.OfferRows[0].FinalPrice);
         var status = (TextBlock)window.FindName("OfferEditorStatusTitle");
         var flags = $"Record={window.Session.RecordDirty}; Offer={window.Session.OfferEditorDirty}; Firm={window.Session.FirmEditorDirty}; Product={window.Session.ProductEditorDirty}";
-        Assert.True(status.Text == "TEKLİF KALICI KAYDEDİLDİ", status.Text + " " + flags + " status=" + ((TextBlock)window.FindName("SaveStatusText")).Text);
+        Assert.True(status.Text == "TEKLİF TASLAĞA KAYDEDİLDİ", status.Text + " " + flags + " status=" + ((TextBlock)window.FindName("SaveStatusText")).Text);
         Invoke("RefreshArchiveRecords");
         Invoke("ShowView", "Archive");
         var grid = (DataGrid)window.FindName("ArchiveGrid");

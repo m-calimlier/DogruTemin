@@ -208,7 +208,7 @@ internal sealed partial class WorkspaceModule
         }
         else
         {
-            View<System.Windows.Controls.TextBlock>("HomeNextStepText").Text = outputDone ? "Süreç hazır. Resmî belgeleri önizleyebilir, PDF kaydedebilir veya yazdırabilirsiniz." : "Çıktı ekranındaki kritik eksikleri giderin ve belgeleri önizleyin.";
+            View<System.Windows.Controls.TextBlock>("HomeNextStepText").Text = outputDone ? "Çıktılar panelinden PDF oluşturabilir ve işlemi arşivleyebilirsiniz." : "Çıktı ekranındaki kritik eksikleri giderin ve belgeleri önizleyin.";
         }
     }
 

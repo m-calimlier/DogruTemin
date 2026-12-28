@@ -7,27 +7,29 @@ using DogruTemin.Core.Services;
 namespace DogruTemin.Wpf.Features.Catalog;
 internal sealed partial class CatalogModule
 {
-    internal void AddOrUpdateFirm_Click(object sender, RoutedEventArgs e)
+    internal void AddOrUpdateFirm_Click(object sender, RoutedEventArgs e) => TryApplyFirmEditor();
+
+    internal bool TryApplyFirmEditor()
     {
         var name = View<System.Windows.Controls.TextBox>("FirmNameBox").Text.Trim();
         if (name.Length == 0)
         {
             MessageBox.Show("Firma adını giriniz.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Warning);
             View<System.Windows.Controls.TextBox>("FirmNameBox").Focus();
-            return;
+            return false;
         }
 
         if (!IsValidPhoneEntry(View<System.Windows.Controls.TextBox>("PhoneBox").Text))
         {
             MessageBox.Show("Telefon numarası boş bırakılabilir; girilirse (0) dışında 10 rakam olmalıdır.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Warning);
             View<System.Windows.Controls.TextBox>("PhoneBox").Focus();
-            return;
+            return false;
         }
 
         if (_editingFirm is null && Context.State.Firms.Count >= 5)
         {
             MessageBox.Show("En fazla 5 firma eklenebilir.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
+            return false;
         }
 
         var taxNo = View<System.Windows.Controls.TextBox>("TaxNoBox").Text.Trim();
@@ -35,7 +37,7 @@ internal sealed partial class CatalogModule
         if (duplicate is not null)
         {
             MessageBox.Show("Aynı firma adı veya vergi numarasıyla kayıtlı başka bir firma bulunuyor.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+            return false;
         }
 
         if (_editingFirm is null)
@@ -59,6 +61,7 @@ internal sealed partial class CatalogModule
             Context.Offers.PrepareOffersView();
         Context.Workspace.MarkDirty();
         ClearFirmForm();
+        return true;
     }
 
     internal void RowEdit_Click(object sender, RoutedEventArgs e)
@@ -85,8 +88,8 @@ internal sealed partial class CatalogModule
         View<System.Windows.Controls.TextBox>("AddressBox").Text = firm.Address;
         Context.Session.FirmEditorDirty = false;
         Context.State.SuppressDirtyTracking = false;
-        View<System.Windows.Controls.Button>("FirmActionButton").Content = "KAYDET";
-        View<System.Windows.Controls.Button>("FirmActionButton").ToolTip = "Düzenlenen firma bilgilerini kaydet";
+        View<System.Windows.Controls.Button>("FirmActionButton").Content = "GÜNCELLE";
+        View<System.Windows.Controls.Button>("FirmActionButton").ToolTip = "Düzenlenen firma bilgilerini listeye aktar";
         View<System.Windows.Controls.TextBox>("FirmNameBox").Focus();
     }
 
@@ -105,14 +108,15 @@ internal sealed partial class CatalogModule
 
     internal static string PhoneForEntry(string? storedPhone)
     {
-        var digits = new string ((storedPhone ?? string.Empty).Where(char.IsDigit).ToArray());
-        return digits.Length == 11 && digits[0] == '0' ? digits[1..] : digits;
+        var digits = new string((storedPhone ?? string.Empty).Where(char.IsDigit).ToArray());
+        // Earlier saves could add another national prefix to the same ten digits.
+        return digits.Length > 10 && digits[..^10].All(digit => digit == '0') ? digits[^10..] : digits;
     }
 
     internal static string PhoneForStorage(string? enteredPhone)
     {
-        var digits = new string ((enteredPhone ?? string.Empty).Where(char.IsDigit).ToArray());
-        return digits.Length == 0 ? string.Empty : "0" + digits;
+        var digits = PhoneForEntry(enteredPhone);
+        return digits.Length == 10 ? "0" + digits : digits;
     }
 
     internal static bool IsValidPhoneEntry(string? enteredPhone)
@@ -157,20 +161,22 @@ internal sealed partial class CatalogModule
         Context.State.SuppressDirtyTracking = previousSuppress;
     }
 
-    internal void AddOrUpdateProduct_Click(object sender, RoutedEventArgs e)
+    internal void AddOrUpdateProduct_Click(object sender, RoutedEventArgs e) => TryApplyProductEditor();
+
+    internal bool TryApplyProductEditor()
     {
         var name = View<System.Windows.Controls.TextBox>("ProductNameBox").Text.Trim();
         if (name.Length == 0)
         {
             MessageBox.Show("Mal / hizmet adını giriniz.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Warning);
             View<System.Windows.Controls.TextBox>("ProductNameBox").Focus();
-            return;
+            return false;
         }
 
         if (_editingProduct is null && Context.State.Products.Count >= ProcurementLimits.MaxProducts)
         {
             MessageBox.Show("En fazla 10 ürün / mal / hizmet eklenebilir.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
+            return false;
         }
 
         var unit = (View<System.Windows.Controls.ComboBox>("ProductUnitBox").SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Adet";
@@ -179,7 +185,7 @@ internal sealed partial class CatalogModule
         {
             MessageBox.Show("Miktar sıfırdan büyük bir sayı olmalıdır.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Warning);
             View<System.Windows.Controls.TextBox>("ProductQuantityBox").Focus();
-            return;
+            return false;
         }
 
         if (_editingProduct is null)
@@ -198,6 +204,7 @@ internal sealed partial class CatalogModule
         View<System.Windows.Controls.TextBlock>("ProductCountText").Text = $"{Context.State.Products.Count} / 10 ürün";
         Context.Workspace.MarkDirty();
         ClearProductForm();
+        return true;
     }
 
     internal void ProductEdit_Click(object sender, RoutedEventArgs e)
@@ -222,7 +229,7 @@ internal sealed partial class CatalogModule
         View<System.Windows.Controls.TextBox>("ProductQuantityBox").Text = item.Quantity;
         Context.Session.ProductEditorDirty = false;
         Context.State.SuppressDirtyTracking = false;
-        View<System.Windows.Controls.Button>("ProductActionButton").Content = "KAYDET";
+        View<System.Windows.Controls.Button>("ProductActionButton").Content = "GÜNCELLE";
         View<System.Windows.Controls.TextBox>("ProductNameBox").Focus();
     }
 

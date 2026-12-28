@@ -77,6 +77,7 @@ public sealed class FoundationModuleTests
         public ProcurementData? LoadRecord(string recordId, out string? warning)
         { warning = null; return Records.FirstOrDefault(record => record.RecordId == recordId); }
         public void Save(ProcurementData data, bool createBackup = true) { SaveCalls++; Records.Add(data); }
+        public void SaveDraft(ProcurementData data, bool createBackup) => throw new NotSupportedException();
         public void ActivateRecord(ProcurementData data) => throw new NotSupportedException();
         public void ClearActiveFile() => throw new NotSupportedException();
         public bool DeleteRecord(string recordId) => Records.RemoveAll(record => record.RecordId == recordId) > 0;

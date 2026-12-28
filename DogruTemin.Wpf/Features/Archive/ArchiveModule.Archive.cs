@@ -131,9 +131,18 @@ internal sealed partial class ArchiveModule
             return;
         }
 
-        if (!Context.Workspace.ConfirmRecordSwitch())
+        OpenRecordForEdit(row.RecordId);
+    }
+
+    internal void OpenRecordForEdit(string recordId)
+    {
+        if (Context.Session.RecordId == recordId && Context.Session.IsEditingArchiveRecord)
+        {
+            Context.Shell.ShowView("General");
             return;
-        var data = Context.Storage.LoadRecord(row.RecordId, out var warning);
+        }
+
+        var data = Context.Storage.LoadRecord(recordId, out var warning);
         if (data is null)
         {
             MessageBox.Show(warning ?? "İşlem açılamadı.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -141,15 +150,35 @@ internal sealed partial class ArchiveModule
             return;
         }
 
+        if (!Context.Workspace.ConfirmRecordSwitch())
+            return;
+
+        try
+        {
+            Context.Storage.ActivateRecord(data);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(Context.Window, "İşlem açılamadı: " + ex.Message, "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
         Context.State.SuppressDirtyTracking = true;
-        Context.Workspace.ApplyDataToUi(data);
-        Context.Catalog.ClearFirmForm();
-        Context.Catalog.ClearProductForm();
-        Context.State.SuppressDirtyTracking = false;
-        Context.Storage.ActivateRecord(data);
+        try
+        {
+            Context.Workspace.ApplyDataToUi(data);
+            Context.Catalog.ClearFirmForm();
+            Context.Catalog.ClearProductForm();
+            Context.Documents.ClearExportStatus();
+        }
+        finally
+        {
+            Context.State.SuppressDirtyTracking = false;
+        }
         Context.Workspace.UpdateDerivedState(data);
         Context.Session.BeginArchiveEdit(data.RecordId);
         Context.Workspace.SetSavedStatus(data.LastSavedAt);
+        RefreshArchiveRecords();
         Context.Shell.ShowView("General");
     }
 
@@ -163,7 +192,7 @@ internal sealed partial class ArchiveModule
 
         if (ArchiveWorkflow.CanDelete(row.RecordId, Context.Session.RecordId).Status == ArchiveWorkflowStatus.Blocked)
         {
-            MessageBox.Show("Aktif işlem arşivden silinemez. Önce YENİ İŞLEM başlatın veya başka bir işlemi açın.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("Aktif işlem arşivden silinemez. Önce Çıktılar panelinden işlemi arşivleyip kapatın veya başka bir işlemi açın.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -173,7 +202,7 @@ internal sealed partial class ArchiveModule
         var result = Context.ArchiveWorkflow.Delete(row.RecordId, Context.Session.RecordId);
         if (result.Status == ArchiveWorkflowStatus.Blocked)
         {
-            MessageBox.Show("Aktif işlem arşivden silinemez. Önce YENİ İŞLEM başlatın veya başka bir işlemi açın.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("Aktif işlem arşivden silinemez. Önce Çıktılar panelinden işlemi arşivleyip kapatın veya başka bir işlemi açın.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 

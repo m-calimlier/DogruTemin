@@ -51,25 +51,15 @@ internal sealed partial class WorkspaceContext
         else
         {
             Workspace.ApplyDataToUi(loaded);
-            try
-            {
-                Storage.EnsureArchived(loaded);
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            {
-                loadWarning = string.Join("\n", new[]
-                {
-                    loadWarning,
-                    "İşlem açıldı ancak çalışma kopyası diske yazılamadı: " + error.Message
-                }.Where(message => !string.IsNullOrWhiteSpace(message)));
-            }
+            if (Storage.LoadRecord(loaded.RecordId, out _) is not null)
+                Session.BeginArchiveEdit(loaded.RecordId);
         }
 
         Shell.ReportStartup(84, "Belge ve rapor bileşenleri hazırlanıyor...");
         View<System.Windows.Controls.TextBlock>("ProductCountText").Text = $"{State.Products.Count} / 10 ürün";
         State.SuppressDirtyTracking = false;
         Workspace.UpdateDerivedState();
-        Workspace.SetSavedStatus(loaded?.LastSavedAt);
+        Workspace.ShowSavedStatus();
         Archive.RefreshArchiveRecords();
         Statistics.RefreshStatisticsYears();
         Shell.ReportStartup(92, "Arşiv ve istatistik görünümü hazırlanıyor...");

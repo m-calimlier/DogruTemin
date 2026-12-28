@@ -20,7 +20,8 @@ public sealed class ProcurementWorkflow
         ProcurementData data,
         bool createBackup = true,
         bool allowDateWarnings = false,
-        bool confirmReplacement = false)
+        bool confirmReplacement = false,
+        bool archive = true)
     {
         ArgumentNullException.ThrowIfNull(data);
 
@@ -36,14 +37,17 @@ public sealed class ProcurementWorkflow
         if (dateWarnings.Count > 0 && !allowDateWarnings)
             return ProcurementWorkflowResult.AwaitingWarningConfirmation(dateWarnings);
 
-        if (!string.IsNullOrWhiteSpace(data.RecordId))
+        if (archive && !string.IsNullOrWhiteSpace(data.RecordId))
         {
             var previous = _storage.LoadRecord(data.RecordId, out _);
             if (previous is not null && RecordIntegrity.ContentHash(previous) != RecordIntegrity.ContentHash(data) && !confirmReplacement)
                 return ProcurementWorkflowResult.AwaitingReplacementConfirmation();
         }
 
-        _storage.Save(data, createBackup);
+        if (archive)
+            _storage.Save(data, createBackup);
+        else
+            _storage.SaveDraft(data, createBackup);
 
         return ProcurementWorkflowResult.Saved(
             data,

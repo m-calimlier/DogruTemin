@@ -61,12 +61,8 @@ internal sealed partial class SafetyModule
                 var answer = MessageBox.Show("Aktif işlemde kaydedilmemiş değişiklikler var. Güvenlik yedeğine son değişikliklerin de girmesi için önce kayıt yapılsın mı?", "DoğruTemin - Güvenlik Yedeği", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
                 if (answer == MessageBoxResult.Cancel)
                     return;
-                if (answer == MessageBoxResult.Yes)
-                {
-                    Context.Workspace.Save_Click(Context.Window, new RoutedEventArgs());
-                    if (Context.Workspace.HasUnsavedWork())
-                        return;
-                }
+                if (answer == MessageBoxResult.Yes && !Context.Workspace.TrySaveOperation())
+                    return;
             }
 
             var path = Context.SafetyService.CreateManualSafetyBackup();

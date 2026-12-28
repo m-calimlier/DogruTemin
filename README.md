@@ -1,10 +1,10 @@
-﻿# DoğruTemin 4.6.0
+﻿# DoğruTemin 4.6.1
 
 DoğruTemin; doğrudan temin süreçlerinin hazırlanması, firma tekliflerinin karşılaştırılması, belge üretimi, arşiv ve veri güvenliği için geliştirilmiş .NET 8 / WPF Windows masaüstü uygulamasıdır.
 
-## 4.6.0
+## 4.6.1
 
-Atlas arayüzü, dokuz modüle ayrılmış mimari ve canlı PDF önizlemeleri. Ayrıntılar: [Sürüm notları](RELEASE_NOTES_4.6.0.md).
+Firma telefonu düzeltmesi, aktif işlem taslağı ve Çıktılar panelinden arşivleme. [Sürüm notları](RELEASE_NOTES_4.6.1.md) · [Windows paketleri](https://github.com/m-calimlier/DogruTemin/releases/latest)
 
 - Mal/hizmet, firma ve teklif yönetimi
 - Yaklaşık maliyet ve nihai teklif değerlendirme motoru
@@ -27,4 +27,4 @@ Yeni veri kökü `Masaüstü\DoğruTemin` klasörüdür. Eski `Belgeler\DoğruTe
 
 Ekranlar ve uygulama işleyişi dokuz sorumluluk modülüne ayrılmıştır. Modül haritası, olay yönlendirme, PDF şablonları ve geliştirme kuralları için [Mimari ve geliştirme rehberine](docs/ARCHITECTURE.md) bakın.
 
-Merkezi sürüm bilgisi `Directory.Build.props` dosyasındadır. Compiler warning'leri build kapısıdır; .NET analizörleri ve code-style denetimi aktiftir. 4.6.0 imzasız dağıtım istisnası ve imza politikası için `CODE_SIGNING.md` dosyasına bakın. Yeni Setup üretmek için `exe_olustur\EXE_OLUSTUR.bat` dosyasını çalıştırın.
+Merkezi sürüm bilgisi `Directory.Build.props` dosyasındadır. Compiler warning'leri build kapısıdır; .NET analizörleri ve code-style denetimi aktiftir. 4.6.1 imzasız dağıtım istisnası ve imza politikası için `CODE_SIGNING.md` dosyasına bakın. Kurulum ve taşınabilir paketleri üretmek için `exe_olustur\EXE_OLUSTUR.bat` dosyasını çalıştırın.

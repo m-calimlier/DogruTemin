@@ -10,5 +10,5 @@ public partial class DocumentsPage : UserControl
     private void AnyDate_Changed(object? sender, RoutedPropertyChangedEventArgs<DateTime?> e) => WorkspaceActionRouter.Find(this)?.Documents.AnyDate_Changed(sender, e);
     private void DocumentThumbnail_Click(object sender, RoutedEventArgs e) => WorkspaceActionRouter.Find(this)?.Documents.DocumentThumbnail_Click(sender, e);
     private void OutputGroupPdf_Click(object sender, RoutedEventArgs e) => WorkspaceActionRouter.Find(this)?.Documents.OutputGroupPdf_Click(sender, e);
-    private void SaveDates_Click(object sender, RoutedEventArgs e) => WorkspaceActionRouter.Find(this)?.Documents.SaveDates_Click(sender, e);
+    private void ArchiveOperation_Click(object sender, RoutedEventArgs e) => WorkspaceActionRouter.Find(this)?.Documents.ArchiveOperation_Click(sender, e);
 }

@@ -12,14 +12,17 @@ public sealed class SavedDocumentService(StorageService storage)
     public static IReadOnlyList<OutputDocumentType> PreparationDocumentTypes { get; } = Array.AsReadOnly(new[] { OutputDocumentType.ApproximateRequest, OutputDocumentType.FirmOfferForm });
     public static IReadOnlyList<OutputDocumentType> FinalDocumentTypes { get; } = Array.AsReadOnly(new[] { OutputDocumentType.ApproximateCostSheet, OutputDocumentType.ApprovalDocument, OutputDocumentType.MarketResearchReport, OutputDocumentType.InspectionAcceptanceReport });
 
-    public string ExportSeparate(ProcurementData source, IReadOnlyCollection<OutputDocumentType> types)
+    public string ExportSeparate(ProcurementData source, IReadOnlyCollection<OutputDocumentType> types, bool activeDraft = false)
     {
         var preparation = types.SequenceEqual(PreparationDocumentTypes);
         if (!preparation && !types.SequenceEqual(FinalDocumentTypes))
             throw new ArgumentException("PDF grubu ön hazırlık veya nihai işlem belgelerinin tamamını içermelidir.", nameof(types));
-        var folder = Path.Combine(storage.OutputFolderFor(source.RecordId), preparation ? "On_Hazirlik" : "Nihai_Islem");
+        var group = preparation ? "On_Hazirlik" : "Nihai_Islem";
+        var folder = activeDraft
+            ? Path.Combine(storage.OutputFolderFor(source), $"Revizyon_{source.Revision}", $"{group}_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid().ToString("N")[..8]}")
+            : Path.Combine(storage.OutputFolderFor(source.RecordId), group);
         var documents = types.ToDictionary(FileNameFor, type => OfficialDocumentService.BuildDocument(source, new[] { type }));
-        return Path.GetDirectoryName(ExportPackage(source, documents, types, folder))!;
+        return Path.GetDirectoryName(ExportPackage(source, documents, types, folder, activeDraft))!;
     }
 
     public static string FileNameFor(OutputDocumentType type) => type switch
@@ -36,9 +39,11 @@ public sealed class SavedDocumentService(StorageService storage)
         WriteIndented = true
     };
     public string Export(ProcurementData source, FixedDocument document, IReadOnlyCollection<OutputDocumentType> types) => ExportPackage(source, new Dictionary<string, FixedDocument> { ["DogruTemin_Belgeler.pdf"] = document }, types, storage.OutputFolderFor(source.RecordId));
-    private string ExportPackage(ProcurementData source, IReadOnlyDictionary<string, FixedDocument> documents, IReadOnlyCollection<OutputDocumentType> types, string folder)
+    private string ExportPackage(ProcurementData source, IReadOnlyDictionary<string, FixedDocument> documents, IReadOnlyCollection<OutputDocumentType> types, string folder, bool activeDraft = false)
     {
-        var current = storage.LoadRecord(source.RecordId, out var warning) ?? throw new InvalidDataException(warning ?? "Önce işlemi kaydediniz.");
+        var current = activeDraft
+            ? storage.LoadDraftOutputSource(source.RecordId)
+            : storage.LoadRecord(source.RecordId, out var warning) ?? throw new InvalidDataException(warning ?? "Önce işlemi kaydediniz.");
         var hash = RecordIntegrity.ContentHash(source);
         if (current.Revision != source.Revision || RecordIntegrity.ContentHash(current) != hash)
             throw new InvalidOperationException("Ekran ile kayıtlı işlem farklı. Önce değişiklikleri kaydediniz.");
@@ -65,7 +70,7 @@ public sealed class SavedDocumentService(StorageService storage)
                 DocumentTypes = types.ToList(),
                 PdfFileHashes = documents.Keys.ToDictionary(name => name, name => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(staging, name)))))
             };
-            // The saved archive is the authoritative input snapshot; this portable copy travels with the PDF.
+            // This copy records the exact saved data used to render the PDF.
             var snapshotData = JsonSerializer.Deserialize<ProcurementData>(JsonSerializer.Serialize(source, JsonOptions), JsonOptions)!;
             snapshotData.LastOutput = null;
             var snapshot = JsonSerializer.Serialize(new { Output = output, Data = snapshotData }, JsonOptions);
@@ -87,7 +92,7 @@ public sealed class SavedDocumentService(StorageService storage)
                         Directory.Move(oldFolder, folder);
                     throw;
                 }
-            });
+            }, activeDraft);
             committed = true;
             return path;
         }

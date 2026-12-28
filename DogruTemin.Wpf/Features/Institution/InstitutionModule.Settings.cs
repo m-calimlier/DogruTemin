@@ -39,19 +39,27 @@ internal sealed partial class InstitutionModule
             Context.Workspace.MarkDirty();
     }
 
+    internal bool TryCommitCommissionEdits()
+    {
+        foreach (var name in new[] { "InspectionCommissionGrid", "MarketCommissionGrid" })
+        {
+            var grid = View<DataGrid>(name);
+            if (grid.CommitEdit(DataGridEditingUnit.Cell, true) && grid.CommitEdit(DataGridEditingUnit.Row, true))
+                continue;
+
+            MessageBox.Show(Context.Window, "Komisyon tablosundaki girişi kontrol edin.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+
+        return true;
+    }
+
     internal void SaveApplicationSettings_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            foreach (var name in new[] { "InspectionCommissionGrid", "MarketCommissionGrid" })
-            {
-                var grid = View<System.Windows.Controls.DataGrid>(name);
-                if (!grid.CommitEdit(DataGridEditingUnit.Cell, true) || !grid.CommitEdit(DataGridEditingUnit.Row, true))
-                {
-                    MessageBox.Show(Context.Window, "Komisyon tablosundaki girişi kontrol edin.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-            }
+            if (!TryCommitCommissionEdits())
+                return;
 
             var settings = new AppSettings
             {

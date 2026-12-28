@@ -56,8 +56,6 @@ public partial class MainWindow : Window
     private void NavInstitution_Click(object sender, RoutedEventArgs e) => Features.Shell.NavInstitution_Click(sender, e);
     private void NavSettings_Click(object sender, RoutedEventArgs e) => Features.Shell.NavSettings_Click(sender, e);
     private void NavStatistics_Click(object sender, RoutedEventArgs e) => Features.Shell.NavStatistics_Click(sender, e);
-    private void NewOperation_Click(object sender, RoutedEventArgs e) => Features.Workspace.NewOperation_Click(sender, e);
-    private void Save_Click(object sender, RoutedEventArgs e) => Features.Workspace.Save_Click(sender, e);
     private void Window_Closing(object? sender, CancelEventArgs e) => Features.Shell.Window_Closing(sender, e);
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e) => Features.Shell.Window_PreviewKeyDown(sender, e);
     private void Window_StateChanged(object sender, EventArgs e) => Features.Shell.Window_StateChanged(sender, e);

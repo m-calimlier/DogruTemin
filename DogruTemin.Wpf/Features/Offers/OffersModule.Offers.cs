@@ -134,25 +134,33 @@ internal sealed partial class OffersModule
 
     internal void SaveOffer_Click(object sender, RoutedEventArgs e)
     {
-        View<System.Windows.Controls.DataGrid>("OfferGrid").CommitEdit(DataGridEditingUnit.Cell, true);
-        View<System.Windows.Controls.DataGrid>("OfferGrid").CommitEdit(DataGridEditingUnit.Row, true);
-        if (!SaveOfferEditor(true))
+        if (!TryCommitOfferGrid() || !SaveOfferEditor(true))
             return;
-        Context.Workspace.Save_Click(Context.Window, new RoutedEventArgs());
-        if (!Context.Workspace.HasUnsavedWork())
-        {
-            LoadOfferFirm(_offerEditingFirm);
-            SetOfferEditorBanner("TEKLİF KALICI KAYDEDİLDİ", "Teklif ve işlem bilgileri diske kaydedildi.", OfferBannerTone.Success);
-        }
+        if (Context.Workspace.TrySaveOperation())
+            ShowOfferSaved();
         else
             SetOfferEditorBanner("KALICI KAYIT TAMAMLANMADI", "Teklif değişikliği çalışma alanında duruyor. Kaydı tamamlayın veya değişiklikten vazgeçin.", OfferBannerTone.Warning);
+    }
+
+    internal void ShowOfferSaved()
+    {
+        LoadOfferFirm(_offerEditingFirm);
+        SetOfferEditorBanner("TEKLİF TASLAĞA KAYDEDİLDİ", "Teklif, aktif işlem taslağına kaydedildi.", OfferBannerTone.Success);
+    }
+
+    internal bool TryCommitOfferGrid()
+    {
+        var grid = View<DataGrid>("OfferGrid");
+        if (grid.CommitEdit(DataGridEditingUnit.Cell, true) && grid.CommitEdit(DataGridEditingUnit.Row, true))
+            return true;
+
+        MessageBox.Show(Context.Window, "Teklif tablosundaki girişi kontrol edin.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
     }
 
     internal bool SaveOfferEditor(bool showErrors)
     {
         if (_offerEditingFirm is null)
-            return true;
-        if (Context.State.Products.Count == 0)
             return true;
         var offers = new List<FirmOfferCore>();
         foreach (var row in Context.State.OfferRows)

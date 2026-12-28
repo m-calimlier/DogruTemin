@@ -121,7 +121,8 @@
       </Border>
       <Border Style="{StaticResource WorkspaceNote}">
         <Grid>
-          <Button HorizontalAlignment="Right" Style="{StaticResource WorkspaceAction}" Content="KURUM VE KOMİSYONLARI KAYDET" MinWidth="270" Height="40" Padding="16,6" FontSize="13" Click="SaveApplicationSettings_Click"/>
+          <Button Style="{StaticResource EntryCardAction}" Content="YENİ İŞLEMLER İÇİN KAYDET" MinWidth="270"
+                  ToolTip="Kurum ve komisyon bilgilerini yeni işlemlerin varsayılanı olarak kaydet" Click="SaveApplicationSettings_Click"/>
         </Grid>
       </Border>
     </StackPanel>

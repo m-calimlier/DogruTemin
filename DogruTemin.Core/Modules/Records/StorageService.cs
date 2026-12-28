@@ -135,7 +135,8 @@ public class StorageService : DogruTemin.Core.Modules.Records.IProcurementRecord
                 }
 
                 if (archived.Revision == data.Revision &&
-                    RecordIntegrity.ContentHash(archived) == RecordIntegrity.ContentHash(data))
+                    RecordIntegrity.ContentHash(archived) == RecordIntegrity.ContentHash(data) &&
+                    (data.LastOutput is null || archived.LastOutput?.GeneratedAt > data.LastOutput.GeneratedAt))
                     data.LastOutput = archived.LastOutput;
             }
 
@@ -242,21 +243,64 @@ public class StorageService : DogruTemin.Core.Modules.Records.IProcurementRecord
         return result.OrderByDescending(x => x.LastSavedAt ?? x.CreatedAt).ToList();
     }
 
-    public void Save(ProcurementData data, bool createBackup = true)
+    public void SaveDraft(ProcurementData data, bool createBackup)
+    {
+        ValidateForSave(data);
+        using var held = LockRecord(data.RecordId);
+        CheckArchiveRevision(data);
+        data.LastSavedAt = DateTime.Now;
+        LastBackupWarning = null;
+        if (createBackup && File.Exists(ActiveFile))
+        {
+            try
+            {
+                File.Copy(ActiveFile, Path.Combine(BackupFolder, $"DogruTemin_{DateTime.Now:yyyyMMdd_HHmmss_fff}.json"), false);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                LastBackupWarning = "Taslak kaydedildi, önceki çalışma kopyası yedeklenemedi. " + ex.Message;
+            }
+        }
+
+        PreserveSchemaUpgradeSource(ActiveFile);
+        ActivateRecord(data);
+        if (createBackup)
+            PruneBackups(30);
+    }
+
+    private static void ValidateForSave(ProcurementData data)
     {
         SchemaMigrationService.Migrate(data);
         Normalize(data);
         var invalid = DraftValidationService.Validate(data).Where(i => i.Severity == ValidationSeverity.Critical).ToList();
         if (invalid.Count > 0) throw new InvalidDataException(string.Join("\n", invalid.Select(i => i.Message)));
-        using var held = new FileStream(RecordFile(data.RecordId) + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+    }
+
+    private FileStream LockRecord(string recordId) =>
+        new(RecordFile(recordId) + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+
+    private ProcurementData? CheckArchiveRevision(ProcurementData data)
+    {
         var previous = LoadRecord(data.RecordId, out var readWarning);
         if (previous is null && File.Exists(RecordFile(data.RecordId)))
             throw new InvalidDataException(readWarning ?? "Mevcut kayıt okunamıyor; üzerine yazılmadı.");
         if (previous is not null && previous.Revision != data.Revision)
             throw new InvalidOperationException("İşlem başka bir işlemde değişmiş. Arşivden güncel kaydı yeniden açınız; eski bilgiler üzerine yazılmadı.");
-        var changed = previous is null || RecordIntegrity.ContentHash(previous) != RecordIntegrity.ContentHash(data);
+        return previous;
+    }
+
+    private static int NextArchiveRevision(ProcurementData data, ProcurementData? previous) =>
+        previous is null || RecordIntegrity.ContentHash(previous) != RecordIntegrity.ContentHash(data)
+            ? checked((previous?.Revision ?? 0) + 1)
+            : Math.Max(1, data.Revision);
+
+    public void Save(ProcurementData data, bool createBackup = true)
+    {
+        ValidateForSave(data);
+        using var held = LockRecord(data.RecordId);
+        var previous = CheckArchiveRevision(data);
         var originalRevision = data.Revision;
-        data.Revision = changed ? checked((previous?.Revision ?? 0) + 1) : Math.Max(1, data.Revision);
+        data.Revision = NextArchiveRevision(data, previous);
         data.LastSavedAt = DateTime.Now;
         Directory.CreateDirectory(DataFolder);
         Directory.CreateDirectory(RecordsFolder);
@@ -300,8 +344,6 @@ public class StorageService : DogruTemin.Core.Modules.Records.IProcurementRecord
         try { AtomicWrite(ActiveFile, json); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         { LastBackupWarning = "İşlem arşive kaydedildi; aktif çalışma kopyası güncellenemedi. İşlemi arşivden yeniden açınız. " + ex.Message; }
-        // Aktif kayıt kurum bilgisini kendi içinde taşır. Global varsayılan profil yalnız AYARLARI KAYDET ile değişir.
-        SaveInstitution(data.Institution);
         if (createBackup)
         {
             PruneBackups(30);
@@ -324,16 +366,58 @@ public class StorageService : DogruTemin.Core.Modules.Records.IProcurementRecord
 
     public string OutputFolderFor(string recordId)
     {
-        if (string.IsNullOrWhiteSpace(recordId) || recordId.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || recordId is "." or "..")
-            throw new InvalidDataException("Geçersiz işlem kimliği.");
+        ValidateOutputRecordId(recordId);
         var record = LoadRecord(recordId, out _);
-        var date = (record?.CreatedAt ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return OutputFolderFor(recordId, record?.CreatedAt ?? DateTime.Today);
+    }
+
+    public string OutputFolderFor(ProcurementData source) => OutputFolderFor(source.RecordId, source.CreatedAt);
+
+    private string OutputFolderFor(string recordId, DateTime createdAt)
+    {
+        ValidateOutputRecordId(recordId);
+        var date = createdAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         return Path.Combine(PdfFolder, date, "İşlem_" + recordId);
     }
 
-    public void RegisterOutput(ProcurementData source, SavedOutputInfo output, Action? publishFiles = null)
+    private static void ValidateOutputRecordId(string recordId)
     {
-        using var held = new FileStream(RecordFile(source.RecordId) + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        if (string.IsNullOrWhiteSpace(recordId) || recordId.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || recordId is "." or "..")
+            throw new InvalidDataException("Geçersiz işlem kimliği.");
+    }
+
+    public ProcurementData LoadDraftOutputSource(string recordId)
+    {
+        var active = LoadSavedDraft(recordId);
+        active.Revision = NextArchiveRevision(active, CheckArchiveRevision(active));
+        return active;
+    }
+
+    private ProcurementData LoadSavedDraft(string recordId)
+    {
+        var active = Deserialize(File.ReadAllText(ActiveFile));
+        Normalize(active);
+        if (active.RecordId != recordId)
+            throw new InvalidOperationException("Aktif işlem değişti. Belgeyi güncel işlemden yeniden oluşturunuz.");
+        return active;
+    }
+
+    public void RegisterOutput(ProcurementData source, SavedOutputInfo output, Action? publishFiles = null, bool activeDraft = false)
+    {
+        using var held = LockRecord(source.RecordId);
+        if (activeDraft)
+        {
+            var draft = LoadSavedDraft(source.RecordId);
+            if (NextArchiveRevision(draft, CheckArchiveRevision(draft)) != source.Revision ||
+                RecordIntegrity.ContentHash(draft) != output.ContentHash)
+                throw new InvalidOperationException("Belge hazırlanırken taslak değişti. Güncel taslaktan yeniden belge oluşturunuz.");
+            publishFiles?.Invoke();
+            draft.LastOutput = output;
+            ActivateRecord(draft);
+            source.LastOutput = output;
+            return;
+        }
+
         var current = LoadRecord(source.RecordId, out var warning) ?? throw new InvalidDataException(warning);
         if (current.Revision != source.Revision || RecordIntegrity.ContentHash(current) != output.ContentHash)
             throw new InvalidOperationException("Belge hazırlanırken kayıt değişti. Güncel kayıttan yeniden belge oluşturunuz.");

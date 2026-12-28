@@ -9,11 +9,11 @@ Bir tarih seçildikten sonra alanın sağındaki **×** düğmesiyle temizlenebi
 Kullanıcı verileri `Masaüstü\DoğruTemin` altında tutulur. Güvenlik yedeği ve geri yükleme araçları **Hakkında / Güvenlik** ekranındadır. Beklenmeyen kapanma algılanırsa sonraki açılışta koruyucu yedek alınır.
 
 ## Kayıt ve belge işlemleri
-En fazla **10 ürün** ve **5 firma** eklenebilir. Fiyat ve miktar girişlerinde en fazla iki ondalık basamak kullanılır. **Teklifi Kaydet**, işlem kaydını da kalıcı olarak kaydeder.
+En fazla **10 ürün** ve **5 firma** eklenebilir. Fiyat ve miktar girişlerinde en fazla iki ondalık basamak kullanılır. **Ekle** ve **Güncelle** düğmeleri firma ve mal/hizmet kartlarını listeye aktarır. **Teklifi Kaydet**, bilgileri aktif işlem taslağına yazar.
 
-Kayıtlı bilgiler değiştirilirken, düzeltilmiş kaydın mevcut kaydın yerini alacağı açıkça bildirilir ve onayınız alınır. İptal ederseniz diskteki kayıt değişmez. Arşivde tek güncel satır tutulur.
+İşlem tamamlandığında **Çıktılar → Tüm Değişiklikleri Kaydet ve Arşivle** düğmesini kullanın. İşlem arşive kaydedildiğinde veri giriş alanları yeni işlem için temizlenir. Kayıt için önce PDF oluşturmanız gerekmez. Yeni işlemler için kaydettiğiniz kurum ve komisyon varsayılanları tekrar yüklenir.
 
-**PDF Kaydet**, son kaydedilmiş işlemden bir güncel belge paketi üretir. Arşivdeki **Klasör** düğmesi PDF ve kaynak bilgilerinin bulunduğu klasörü açar. **Düzenle** kaydı forma getirir; **Sil** seçili satıra uygulanır. Tutar ve tarih sütunları kendi sayısal/tarih değerlerine göre sıralanır.
+**PDF** düğmeleri aktif taslaktan belge üretir. Arşivleme tamamlandığında çıkan bildirimi **Tamam** ile kapatabilirsiniz. **İşlem Arşivi** içindeki **Düzenle** seçtiğiniz işlemi açar. Düzeltmeyi arşive kaydettiğinizde aynı satır güncellenir. Arşivdeki **Klasör** düğmesi PDF ve kaynak bilgilerinin bulunduğu işlem klasörünü açar.
 
 İşlem düzeltildikten sonra belge durumunda **yeniden üretin** uyarısı çıkar. Önceki basılı belgeleri yeni bilgilerle tekrar oluşturunuz. Uzun metin belgeye sığmıyorsa eksik çıktı yerine açıklayıcı hata gösterilir.
 
@@ -21,7 +21,6 @@ Kayıtlı bilgiler değiştirilirken, düzeltilmiş kaydın mevcut kaydın yerin
 **Tanılama Paketi** yalnız uygulama/ortam özeti ve son hata günlüklerini içerir; işlem JSON verileri ve PDF belgeleri eklenmez.
 
 ## Klavye
-- `Ctrl+S`: kaydet
 - `Ctrl+F`: arşiv aramasına odaklan
 - `Alt+A`: Ana Ekran
 - `Alt+V`: Veri Girişi

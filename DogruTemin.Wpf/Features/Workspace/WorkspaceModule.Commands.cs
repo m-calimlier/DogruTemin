@@ -26,42 +26,56 @@ using System.Windows.Interop;
 namespace DogruTemin.Wpf.Features.Workspace;
 internal sealed partial class WorkspaceModule
 {
-    internal void Save_Click(object sender, RoutedEventArgs e)
+    internal bool TrySaveOperation(bool archive = false)
     {
         try
         {
-            if (Context.Session.FirmEditorDirty)
+            if (!Context.Institution.TryCommitCommissionEdits())
             {
-                MessageBox.Show("Firma kartında henüz listeye aktarılmamış bilgi var. Önce firma bölümündeki EKLE/KAYDET düğmesiyle firma girişini tamamlayın.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Information);
-                Context.Shell.ShowView("Firms");
-                return;
+                Context.Shell.ShowView("Institution");
+                return false;
             }
 
-            if (Context.Session.ProductEditorDirty)
+            if (!Context.Offers.TryCommitOfferGrid())
             {
-                MessageBox.Show("Ürün kartında henüz listeye aktarılmamış bilgi var. Önce ürün bölümündeki EKLE/KAYDET düğmesiyle ürün girişini tamamlayın.", "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Information);
+                Context.Shell.ShowView("Offers");
+                return false;
+            }
+
+            var offerChanged = Context.Session.OfferEditorDirty;
+            if (offerChanged && !Context.Offers.SaveOfferEditor(true))
+            {
+                Context.Shell.ShowView("Offers");
+                return false;
+            }
+
+            var productChanged = Context.Session.ProductEditorDirty;
+            if (productChanged && !Context.Catalog.TryApplyProductEditor())
+            {
                 Context.Shell.ShowView("General");
-                return;
+                return false;
             }
 
-            if (Context.Session.OfferEditorDirty)
+            if (Context.Session.FirmEditorDirty && !Context.Catalog.TryApplyFirmEditor())
             {
-                View<System.Windows.Controls.DataGrid>("OfferGrid").CommitEdit(DataGridEditingUnit.Cell, true);
-                View<System.Windows.Controls.DataGrid>("OfferGrid").CommitEdit(DataGridEditingUnit.Row, true);
-                if (!Context.Offers.SaveOfferEditor(true))
-                    return;
+                Context.Shell.ShowView("Firms");
+                return false;
             }
+
+            if (productChanged && Context.Offers._offerEditingFirm is not null)
+                Context.Offers.PrepareOffersView();
 
             var data = BuildDataFromUi();
             var datesConfirmed = false;
-            var saveResult = Context.Records.Save(data, data.AutoBackup);
+            var saveResult = Context.Records.Save(data, data.AutoBackup, archive: archive);
             if (saveResult.RequiresWarningConfirmation)
             {
-                var answer = MessageBox.Show("Tarih sıralamasında kontrol edilmesi gereken noktalar var:\n\n" + string.Join("\n", saveResult.Warnings.Select(i => "• " + i.Message)) + "\n\nYine de taslak kaydedilsin mi?", "DoğruTemin - Tarih sırası", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                var action = archive ? "işlem arşivlensin" : "taslak kaydedilsin";
+                var answer = MessageBox.Show("Tarih sıralamasında kontrol edilmesi gereken noktalar var:\n\n" + string.Join("\n", saveResult.Warnings.Select(i => "• " + i.Message)) + $"\n\nYine de {action} mi?", "DoğruTemin - Tarih sırası", MessageBoxButton.YesNo, MessageBoxImage.Warning);
                 if (answer != MessageBoxResult.Yes)
-                    return;
+                    return false;
                 datesConfirmed = true;
-                saveResult = Context.Records.Save(data, data.AutoBackup, allowDateWarnings: true);
+                saveResult = Context.Records.Save(data, data.AutoBackup, allowDateWarnings: true, archive: archive);
             }
 
             if (saveResult.RequiresReplacementConfirmation && Context.Session.ArchiveEditRecordId == data.RecordId)
@@ -70,14 +84,14 @@ internal sealed partial class WorkspaceModule
             {
                 var answer = MessageBox.Show($"'{data.JobTitle}' işleminin kayıtlı bilgileri değiştirilecek.\n\nDüzeltilmiş kayıt mevcut kaydın yerini alacak; arşivde ayrı bir eski sürüm tutulmayacak. Önceki PDF ve basılı belgeler yeni bilgileri temsil etmeyecek; belgeleri yeniden üretmeniz gerekir. Mevcut güvenlik yedekleme ayarı korunur.\n\nDeğişiklikler kaydedilsin mi?", "DoğruTemin - Kaydın üzerine yazma onayı", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
                 if (answer != MessageBoxResult.Yes)
-                    return;
+                    return false;
                 saveResult = Context.Records.Save(data, data.AutoBackup, allowDateWarnings: datesConfirmed, confirmReplacement: true);
             }
 
             if (!saveResult.SavedSuccessfully)
             {
                 MessageBox.Show(string.Join("\n", saveResult.BlockingIssues.Take(ProcurementLimits.MaxProducts).Select(i => "• " + i.Message)), "DoğruTemin - Geçersiz veri", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
+                return false;
             }
 
             var savedData = saveResult.Data!;
@@ -85,20 +99,24 @@ internal sealed partial class WorkspaceModule
             Context.Session.Revision = savedData.Revision;
             Context.Session.LastOutput = savedData.LastOutput;
             Context.Session.CreatedAt = savedData.CreatedAt;
+            Context.Session.OperationNumber = savedData.OperationNumber;
             UpdateDerivedState(savedData);
             SetSavedStatus(savedData.LastSavedAt);
+            if (offerChanged)
+                Context.Offers.ShowOfferSaved();
             Context.Archive.RefreshArchiveRecords();
-            if (Context.Session.ArchiveEditRecordId == savedData.RecordId)
-                UiNotificationService.Show(Context.Window, "Değişiklikler kaydedildi. İşlem arşivi güncellendi.", TimeSpan.FromSeconds(5));
             if (!string.IsNullOrWhiteSpace(saveResult.BackupWarning))
             {
                 MessageBox.Show("Kayıt tamamlandı; ancak otomatik yedekleme sırasında uyarı oluştu:\n\n" + saveResult.BackupWarning, "DoğruTemin - Yedekleme Uyarısı", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
+
+            return true;
         }
         catch (Exception ex)
         {
             SetSaveErrorStatus();
             MessageBox.Show("Kayıt sırasında hata oluştu: " + ex.Message, "DoğruTemin", MessageBoxButton.OK, MessageBoxImage.Error);
+            return false;
         }
     }
 }

@@ -58,6 +58,51 @@ public sealed class SavedDocumentTests
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
     [Fact]
+    public void DraftPdfBecomesCurrentOnArchiveWithoutOverwritingEarlierFiles()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "DogruTemin_DraftPdf_" + Guid.NewGuid().ToString("N"));
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var storage = new StorageService(root);
+                var service = new SavedDocumentService(storage);
+                var data = ProcurementBoundaryTests.Scenario(2);
+                storage.SaveDraft(data, false);
+                var source = storage.LoadDraftOutputSource(data.RecordId);
+                service.ExportSeparate(source, SavedDocumentService.PreparationDocumentTypes, activeDraft: true);
+                Assert.Empty(storage.ListRecords());
+                var previousPdf = source.LastOutput!.PdfPath;
+                var previousBytes = File.ReadAllBytes(previousPdf);
+                var active = storage.Load(out _)!;
+                storage.Save(active, false);
+                Assert.Equal("Güncel PDF ✓", SavedDocumentService.OutputStatus(storage.LoadRecord(data.RecordId, out _)!));
+
+                active.JobTitle = "Düzeltilmiş taslak";
+                storage.SaveDraft(active, false);
+                var editedSource = storage.LoadDraftOutputSource(data.RecordId);
+                service.ExportSeparate(editedSource, SavedDocumentService.PreparationDocumentTypes, activeDraft: true);
+                Assert.Equal(previousPdf, storage.LoadRecord(data.RecordId, out _)!.LastOutput!.PdfPath);
+                Assert.Equal(previousBytes, File.ReadAllBytes(previousPdf));
+                Assert.True(File.Exists(editedSource.LastOutput!.PdfPath));
+
+                storage.Save(storage.Load(out _)!, false);
+                var archived = Assert.Single(storage.ListRecords());
+                Assert.Equal("Düzeltilmiş taslak", archived.JobTitle);
+                Assert.Equal(editedSource.LastOutput.PdfPath, archived.LastOutput!.PdfPath);
+                Assert.Equal("Güncel PDF ✓", SavedDocumentService.OutputStatus(archived));
+            }
+            catch (Exception ex) { failure = ex; }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(90)));
+        try { if (failure is not null) throw failure; }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public void PdfCarriesAllTenProductsAndArchiveTracksCorrectionsAndFileChanges()
     {
         Exception? failure = null;

@@ -11,6 +11,7 @@ public interface IProcurementRecordStore
     IReadOnlyList<RecordSummary> ListRecordSummaries() => ListRecords().Select(RecordSummary.From).ToArray();
     ProcurementData? LoadRecord(string recordId, out string? warning);
     void Save(ProcurementData data, bool createBackup = true);
+    void SaveDraft(ProcurementData data, bool createBackup);
     void ActivateRecord(ProcurementData data);
     void ClearActiveFile();
     bool DeleteRecord(string recordId);

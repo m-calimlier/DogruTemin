@@ -76,20 +76,6 @@ internal sealed partial class ShellModule
 
     internal void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.N)
-        {
-            Context.Workspace.NewOperation_Click(Context.Window, new RoutedEventArgs());
-            e.Handled = true;
-            return;
-        }
-
-        if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
-        {
-            e.Handled = true;
-            Context.Workspace.Save_Click(Context.Window, new RoutedEventArgs());
-            return;
-        }
-
         if (e.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None)
             return;
         if (_currentView is not ("Institution" or "General" or "Firms" or "Offers" or "ApprovalDocument" or "Dates" or "Output"))

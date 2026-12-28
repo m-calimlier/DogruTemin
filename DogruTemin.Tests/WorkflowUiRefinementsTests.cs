@@ -15,6 +15,22 @@ public sealed class WorkflowUiRefinementsTests
     }
 
     [Theory]
+    [InlineData("03121234567")]
+    [InlineData("00 (312) 123-45-67")]
+    [InlineData("0003121234567")]
+    public void FirmPhoneSurvivesRepeatedRecordAndEditorConversions(string previousPhone)
+    {
+        for (var pass = 0; pass < 3; pass++)
+        {
+            var entry = global::DogruTemin.Wpf.Features.Catalog.CatalogModule.PhoneForEntry(previousPhone);
+            Assert.Equal("3121234567", entry);
+            var firmPhone = global::DogruTemin.Wpf.Features.Catalog.CatalogModule.PhoneForStorage(entry);
+            previousPhone = global::DogruTemin.Wpf.Features.Catalog.CatalogModule.PhoneForStorage(firmPhone);
+            Assert.Equal("03121234567", previousPhone);
+        }
+    }
+
+    [Theory]
     [InlineData("", true)]
     [InlineData("312123456", false)]
     [InlineData("3121234567", true)]
@@ -55,7 +71,9 @@ public sealed class WorkflowUiRefinementsTests
         var generalView = document.Descendants().Single(element => (string?)element.Attribute(x + "Name") == "GeneralView");
         Assert.Equal("Auto", (string?)generalView.Attribute("VerticalScrollBarVisibility"));
         Assert.Contains(document.Descendants(), element => (string?)element.Attribute(x + "Name") == "ApprovalDateReferenceText");
-        Assert.Contains(document.Descendants(), element => (string?)element.Attribute("Click") == "SaveDates_Click");
+        Assert.DoesNotContain(document.Descendants(), element => (string?)element.Attribute("Click") == "SaveDates_Click");
+        Assert.DoesNotContain(document.Descendants(), element =>
+            (string?)element.Attribute(x + "Name") is "SaveOperationButton" or "NewOperationButton");
     }
 
     [Fact]
@@ -71,7 +89,7 @@ public sealed class WorkflowUiRefinementsTests
     }
 
     [Fact]
-    public void DateSaveUsesCriticalExistingChronologyRules()
+    public void DraftSaveUsesExistingChronologyWarnings()
     {
         var valid = new ProcessDates
         {
@@ -81,11 +99,11 @@ public sealed class WorkflowUiRefinementsTests
             MarketReportDate = new DateTime(2026, 1, 4),
             InspectionReportDate = new DateTime(2026, 1, 4)
         };
-        Assert.Empty(global::DogruTemin.Wpf.Features.Documents.DocumentsModule.GetDateSaveBlockingIssues(valid));
-        Assert.Empty(global::DogruTemin.Wpf.Features.Documents.DocumentsModule.GetDateSaveBlockingIssues(new ProcessDates()));
+        Assert.Empty(DogruTemin.Core.Services.ValidationService.DateLogicWarnings(new ProcurementData { Dates = valid }));
+        Assert.Empty(DogruTemin.Core.Services.ValidationService.DateLogicWarnings(new ProcurementData()));
 
         valid.ApprovalDocumentDate = valid.CostCalculationDate;
-        Assert.NotEmpty(global::DogruTemin.Wpf.Features.Documents.DocumentsModule.GetDateSaveBlockingIssues(valid));
+        Assert.NotEmpty(DogruTemin.Core.Services.ValidationService.DateLogicWarnings(new ProcurementData { Dates = valid }));
     }
 
     [Fact]
@@ -107,7 +125,7 @@ public sealed class WorkflowUiRefinementsTests
     public void InstitutionSaveButtonFitsItsCaption()
     {
         var document = LoadMainWindowXaml();
-        var button = document.Descendants().Single(element => (string?)element.Attribute("Content") == "KURUM VE KOMİSYONLARI KAYDET");
+        var button = document.Descendants().Single(element => (string?)element.Attribute("Content") == "YENİ İŞLEMLER İÇİN KAYDET");
         Assert.Null(button.Attribute("Width"));
         Assert.True(double.Parse((string)button.Attribute("MinWidth")!, System.Globalization.CultureInfo.InvariantCulture) >= 240);
     }
@@ -135,6 +153,9 @@ public sealed class WorkflowUiRefinementsTests
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         var output = document.Descendants().Single(element => (string?)element.Attribute(x + "Name") == "OutputView");
         Assert.Equal(2, output.Descendants().Count(element => (string?)element.Attribute("Click") == "OutputGroupPdf_Click"));
+        var footer = document.Descendants().Single(element => (string?)element.Attribute(x + "Name") == "OutputArchiveBar");
+        Assert.Single(footer.Descendants(), element => (string?)element.Attribute("Click") == "ArchiveOperation_Click");
+        Assert.DoesNotContain(footer.Descendants(), element => (string?)element.Attribute("Content") == "Düzenle");
         Assert.DoesNotContain(output.Descendants(), element => element.Name.LocalName == "CheckBox");
         Assert.DoesNotContain(output.Descendants(), element => (string?)element.Attribute(x + "Name") == "OutputReadinessBar");
         Assert.Equal("Auto", (string?)document.Descendants().Single(element => (string?)element.Attribute("{http://schemas.microsoft.com/winfx/2006/xaml}Name") == "DocumentsDatesView").Attribute("VerticalScrollBarVisibility"));

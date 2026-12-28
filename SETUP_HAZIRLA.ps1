@@ -51,10 +51,10 @@ if ($isPrerelease) {
     Write-Host "UYARI: $packageVersion yalnız RC/CI kurulum testi için üretilecek." -ForegroundColor Yellow
 }
 if (-not $isPrerelease -and [string]::IsNullOrWhiteSpace($CertificateThumbprint) -and -not $AllowUnsignedFinal) {
-    Fail 'Final Setup için kod imzalama sertifikası zorunludur. 4.3.0 imzasız istisnası için exe_olustur\EXE_OLUSTUR.bat kullanın.'
+    Fail 'Final Setup için kod imzalama sertifikası zorunludur. Onaylı imzasız sürümler için exe_olustur\EXE_OLUSTUR.bat kullanın.'
 }
 if (-not $isPrerelease -and [string]::IsNullOrWhiteSpace($CertificateThumbprint) -and $AllowUnsignedFinal) {
-    if ($version -notin @('4.3.0', '4.4.0', '4.4.1', '4.5.0', '4.6.0')) { Fail 'Sertifikasız final dağıtım yalnızca onaylanmış 4.3.0, 4.4.0, 4.4.1, 4.5.0 ve 4.6.0 sürümleri için açıktır.' }
+    if ($version -notin @('4.3.0', '4.4.0', '4.4.1', '4.5.0', '4.6.0', '4.6.1')) { Fail 'Bu sürüm için imzasız final dağıtım onayı bulunmuyor. CODE_SIGNING.md dosyasına bakın.' }
     Write-Host 'UYARI: Onaylanmış final dağıtımı kod imzası olmadan üretilecek. Windows SmartScreen bilinmeyen yayıncı uyarısı gösterebilir.' -ForegroundColor Yellow
 }
 
@@ -93,6 +93,16 @@ foreach ($file in 'DogruTemin.exe','coreclr.dll','hostfxr.dll','PresentationFram
     if (-not (Test-Path (Join-Path $appOut $file))) { Fail "Self-contained yayın eksik: $file" }
 }
 
+$dataDirectories = 'Veri','Veriler','İşlemler','Yedekler','Çıktılar','Ciktilar','PDF','Loglar','InitialData'
+$runtimeManifests = 'DogruTemin.deps.json','DogruTemin.runtimeconfig.json'
+$unexpected = Get-ChildItem -LiteralPath $appOut -Recurse -Force | Where-Object {
+    ($_.PSIsContainer -and $_.Name -in $dataDirectories) -or
+    (-not $_.PSIsContainer -and $_.Extension -in '.pdf','.db','.sqlite','.sqlite3','.xlsx','.csv','.log','.pdb') -or
+    (-not $_.PSIsContainer -and $_.Extension -eq '.json' -and $_.Name -notin $runtimeManifests) -or
+    $_.Name -eq 'distribution.profile'
+}
+if ($unexpected) { Fail "Yayın klasöründe beklenmeyen dosya veya klasör: $($unexpected.Name -join ', ')" }
+
 if ([string]::IsNullOrWhiteSpace($CertificateThumbprint)) {
     Write-Host 'Kod imzalama sertifikası tanımlı değil; onaylanmış Setup imzasız üretilecek.' -ForegroundColor Yellow
 } else {
@@ -106,6 +116,8 @@ if (!(Test-Path -LiteralPath $setupExe)) { Fail 'Setup EXE oluşmadı.' }
 if (![string]::IsNullOrWhiteSpace($CertificateThumbprint)) { Sign-File $setupExe }
 $finalExe = Join-Path $dist "DogruTemin_Setup_${packageVersion}_x64.exe"
 Move-Item $setupExe $finalExe -Force
+$portable = Join-Path $dist "DogruTemin_Portable_${packageVersion}_x64.zip"
+Compress-Archive -Path (Join-Path $appOut '*') -DestinationPath $portable -CompressionLevel Optimal -Force
 $releaseNotesFile = "RELEASE_NOTES_${packageVersion}.md"
 foreach ($file in 'KURULUM_NOTU.txt','KULLANICI_KILAVUZU.md',$releaseNotesFile) {
     if (Test-Path $file) { Copy-Item $file (Join-Path $dist $file) -Force }
@@ -122,6 +134,9 @@ try {
 }
 $hashFile = Join-Path $dist "DogruTemin_Setup_${packageVersion}_x64_SHA256.txt"
 @('DogruTemin Setup SHA-256','',"Dosya : $(Split-Path $finalExe -Leaf)","SHA256: $hash") | Set-Content $hashFile -Encoding UTF8
+$portableHash = (Get-FileHash -LiteralPath $portable -Algorithm SHA256).Hash
+@("$hash  $(Split-Path $finalExe -Leaf)","$portableHash  $(Split-Path $portable -Leaf)") |
+    Set-Content (Join-Path $dist 'SHA256SUMS.txt') -Encoding Ascii
 $notePath = Join-Path $dist 'KURULUM_NOTU.txt'
 if (Test-Path $notePath) {
     @('', 'BU DAGITIM PAKETINE OZEL SHA-256', '--------------------------------', "Dosya : $(Split-Path $finalExe -Leaf)", "SHA256: $hash") | Add-Content $notePath -Encoding UTF8
@@ -129,4 +144,5 @@ if (Test-Path $notePath) {
 if ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($publish)) -ne [IO.Path]::GetFullPath($PSScriptRoot)) { Fail 'Yayın temizleme hedefi proje kökünün dışında.' }
 Remove-Item -LiteralPath $publish -Recurse -Force
 Write-Host "BAŞARILI: $finalExe" -ForegroundColor Green
+Write-Host "TAŞINABİLİR: $portable"
 Write-Host "SHA-256: $hash"

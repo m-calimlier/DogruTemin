@@ -9,6 +9,7 @@ internal sealed partial class ShellModule
         var output = _currentView == "Output";
         View<FrameworkElement>("DatesView").Visibility = output ? Visibility.Collapsed : Visibility.Visible;
         View<FrameworkElement>("OutputView").Visibility = output ? Visibility.Visible : Visibility.Collapsed;
+        View<FrameworkElement>("OutputArchiveBar").Visibility = output ? Visibility.Visible : Visibility.Collapsed;
         View<TextBlock>("DocumentsDatesPageTitle").Text = output ? "ÇIKTILAR" : "TARİHLER";
         var description = View<TextBlock>("DocumentsDatesPageSubtitle");
         description.Text = "Diğer işlem tarihlerini yönetin. Onay Belgesi tarihi kendi panelinden düzenlenir.";
